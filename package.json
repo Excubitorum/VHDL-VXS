@@ -1,0 +1,292 @@
+{
+    "name": "vhdl-vxs",
+    "displayName": "VHDL Vivado XSim Simulation",
+    "publisher": "local",
+    "description": "VS Code extension to compile, program and simulate AMD Vivado projects and to generate testbenches for vhdl entities. Vivado port of VHDL-QQS.",
+    "version": "1.0.1",
+    "license": "GPL-3.0-only",
+    "engines": {
+        "vscode": "^1.97.0"
+    },
+    "icon": "res/icon.png",
+    "categories": [
+        "Programming Languages",
+        "Snippets",
+        "Formatters"
+    ],
+    "keywords": [
+        "fpga",
+        "simulation",
+        "vhdl",
+        "vivado",
+        "xsim",
+        "amd",
+        "xilinx",
+        "testbench-generation",
+        "formatter",
+        "vhdl_ls",
+        "vhdl_lang",
+        "rust_hdl"
+    ],
+    "activationEvents": [
+        "workspaceContains:**/*.xpr",
+        "onStartupFinished"
+    ],
+    "main": "./out/extension.js",
+    "contributes": {
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "vivadoProjectExplorer",
+                    "title": "Vivado Project Explorer",
+                    "icon": "$(folder)"
+                }
+            ]
+        },
+        "views": {
+            "vivadoProjectExplorer": [
+                {
+                    "id": "vivadoProjectSourceFiles",
+                    "name": "Project Source Files",
+                    "icon": "$(files)"
+                },
+                {
+                    "id": "vivadoProjectProperties",
+                    "name": "Project Properties",
+                    "icon": "$(settings)"
+                }
+            ]
+        },
+        "commands": [
+            {
+                "command": "vhdl-vxs.manualActivateExtension",
+                "title": "VHDL-VXS: Manually activate extension"
+            },
+            {
+                "command": "vhdl-vxs.generateTestBenchExplorer",
+                "title": "VHDL-VXS: Generate testbench by menu selection"
+            },
+            {
+                "command": "vhdl-vxs.generateTestBenchSelection",
+                "title": "VHDL-VXS: Generate testbench by expression selection"
+            },
+            {
+                "command": "vhdl-vxs.selectVivadoProject",
+                "title": "VHDL-VXS: Select vivado project"
+            },
+            {
+                "command": "vhdl-vxs.compileCurrentProject",
+                "title": "VHDL-VXS: Compile vivado project"
+            },
+            {
+                "command": "vhdl-vxs.analyseElaborateCurrentProject",
+                "title": "VHDL-VXS: Analyse and elaborate vivado project"
+            },
+            {
+                "command": "vhdl-vxs.cleanCompileFiles",
+                "title": "VHDL-VXS: Clean vivado output folder"
+            },
+            {
+                "command": "vhdl-vxs.openProgrammerActiveProject",
+                "title": "VHDL-VXS: Open programmer for active project"
+            },
+            {
+                "command": "vhdl-vxs.openRtlViewerActiveProject",
+                "title": "VHDL-VXS: Open RTL Viewer for active project"
+            },
+            {
+                "command": "vhdl-vxs.openProjectInVivado",
+                "title": "VHDL-VXS: Open active project in Vivado"
+            },
+            {
+                "command": "vhdl-vxs.changeTopLevel",
+                "title": "VHDL-VXS: Change top level entity for active project"
+            },
+            {
+                "command": "vhdl-vxs.addFileToProjectContext",
+                "title": "VHDL-VXS: Add File to Project"
+            },
+            {
+                "command": "vhdl-vxs.addFileToProject",
+                "title": "VHDL-VXS: Add current File to Project"
+            },
+            {
+                "command": "vhdl-vxs.removeFileFromProjectContext",
+                "title": "VHDL-VXS: Remove File from Project"
+            },
+            {
+                "command": "vhdl-vxs.removeFileFromProjectExplorer",
+                "title": "VHDL-VXS: Select file to remove from project",
+                "icon": "$(remove)",
+                "enablement": "view == vivadoProjectSourceFiles"
+            },
+            {
+                "command": "vhdl-vxs.removeFileFromProject",
+                "title": "VHDL-VXS: Remove current File from Project"
+            },
+            {
+                "command": "vhdl-vxs.refreshSourceFiles",
+                "title": "VHDL-VXS: Refresh source files",
+                "icon": "$(refresh)",
+                "enablement": "view == vivadoProjectSourceFiles"
+            },
+            {
+                "command": "vhdl-vxs.createNewEntity",
+                "title": "VHDL-VXS: Create new entity"
+            },
+            {
+                "command": "vhdl-vxs.copyEntityToComponent",
+                "title": "VHDL-VXS: Copy entity to component with instance"
+            },
+            {
+                "command": "vhdl-vxs.selectXsimTestbench",
+                "title": "VHDL-VXS: Select XSim Testbench"
+            },
+            {
+                "command": "vhdl-vxs.selectXsimTestScript",
+                "title": "VHDL-VXS: Select XSim Test Script Path"
+            },
+            {
+                "command": "vhdl-vxs.runXsimTest",
+                "title": "VHDL-VXS: Run XSim Tests"
+            },
+            {
+                "command": "vhdl-vxs.changeVivadoProjectProperty",
+                "title": "VHDL-VXS: Change vivado project property"
+            },
+            {
+                "command": "vhdl-vxs.genDebugDevInfo",
+                "title": "VHDL-VXS: Collect debug information for bug reports"
+            }
+        ],
+        "menus": {
+            "commandPalette": [
+                {
+                    "command": "vhdl-vxs.changeVivadoProjectProperty",
+                    "when": "false"
+                },
+                {
+                    "command": "vhdl-vxs.addFileToProjectContext",
+                    "when": "false"
+                },
+                {
+                    "command": "vhdl-vxs.removeFileFromProjectContext",
+                    "when": "false"
+                }
+            ],
+            "editor/context": [
+                {
+                    "command": "vhdl-vxs.generateTestBenchSelection",
+                    "when": "editorHasSelection"
+                },
+                {
+                    "command": "vhdl-vxs.addFileToProject",
+                    "when": "resourceExtname =~ /^\\.(vhdl?|s?v|xdc)$/i"
+                },
+                {
+                    "command": "vhdl-vxs.removeFileFromProject",
+                    "when": "resourceExtname =~ /^\\.(vhdl?|s?v|xdc)$/i"
+                }
+            ],
+            "explorer/context": [
+                {
+                    "command": "vhdl-vxs.addFileToProjectContext",
+                    "when": "resourceExtname =~ /^\\.(vhdl?|s?v|xdc)$/i"
+                },
+                {
+                    "command": "vhdl-vxs.removeFileFromProjectContext",
+                    "when": "resourceExtname =~ /^\\.(vhdl?|s?v|xdc)$/i"
+                }
+            ],
+            "view/title": [
+                {
+                    "command": "vhdl-vxs.removeFileFromProjectExplorer",
+                    "when": "view == vivadoProjectSourceFiles",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "vhdl-vxs.refreshSourceFiles",
+                    "when": "view == vivadoProjectSourceFiles",
+                    "group": "navigation@3"
+                }
+            ]
+        },
+        "configuration": {
+            "title": "VHDL-VXS",
+            "properties": {
+                "vhdl-vxs.tomlPath": {
+                    "type": "string",
+                    "default": "vhdl_ls.toml",
+                    "description": "The name of the toml file"
+                },
+                "vhdl-vxs.vivadoBinPath": {
+                    "type": "string",
+                    "default": "C:\\AMD\\Vivado\\2026.1\\Vivado\\bin",
+                    "description": "The path to your vivado installations bin folder (the installation folder, e.g. C:\\AMD\\Vivado\\2026.1, is resolved automatically)"
+                },
+                "vhdl-vxs.xsimFeatureFlag": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Enable XSim (Vivado simulator) integration"
+                },
+                "vhdl-vxs.xsimRunTime": {
+                    "type": "string",
+                    "default": "all",
+                    "markdownDescription": "Simulation time used for XSim tests if no test script is selected (e.g. `all`, `10 us`, `500 ns`)"
+                },
+                "vhdl-vxs.programmerMode": {
+                    "type": "string",
+                    "default": "direct",
+                    "enum": [
+                        "direct",
+                        "gui"
+                    ],
+                    "enumDescriptions": [
+                        "Program the connected board directly from the terminal (no GUI)",
+                        "Open the Vivado Hardware Manager with the bitstream preselected"
+                    ],
+                    "description": "Behavior of the programmer button"
+                },
+                "vhdl-vxs.vivadoJobs": {
+                    "type": "number",
+                    "default": 4,
+                    "minimum": 1,
+                    "description": "Number of parallel jobs used by vivado runs during compilation"
+                },
+                "vhdl-vxs.stutterModeFeatureFlag": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Enable/Disable Stutter mode feature - emacs-like shortcuts (Requires restart)"
+                }
+            }
+        }
+    },
+    "scripts": {
+        "clean": "shx rm -rf out && shx rm -f res/vhdl_lang.exe res/vhdl_lang",
+        "compile": "npm run clean && tsc -p ./",
+        "watch": "npm run esbuild-base & tsc -watch -p ./",
+        "lint": "eslint src",
+        "test": "npm run compile && node --test \"out/test/**/*.test.js\"",
+        "test:integration": "npm run compile && node out/test/integration/runIntegration.js",
+        "esbuild-base": "npm run clean && esbuild ./src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node",
+        "vscode:prepublish": "npm run esbuild-base -- --sourcemap",
+        "package": "vsce package --allow-missing-repository --no-dependencies"
+    },
+    "devDependencies": {
+        "@types/node": "^20.17.24",
+        "@types/vscode": "1.97.0",
+        "@typescript-eslint/eslint-plugin": "^8.22.0",
+        "@typescript-eslint/parser": "^8.22.0",
+        "@vscode/test-electron": "^3.1.0",
+        "@vscode/vsce": "^3.2.2",
+        "esbuild": "^0.25.1",
+        "eslint": "^9.19.0",
+        "shx": "^0.4.0",
+        "typescript": "^5.7.3"
+    },
+    "dependencies": {
+        "@iarna/toml": "^2.2.5",
+        "extract-zip": "^2.0.1",
+        "fast-xml-parser": "^4.5.3"
+    }
+}

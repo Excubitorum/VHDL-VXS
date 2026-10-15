@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+*.vsix
+.vscode/extensions.json
+.vscode/settings.json
+res/vhdl_lang
+res/vhdl_lang.exe
+out-test/

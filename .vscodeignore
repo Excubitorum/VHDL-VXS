@@ -1,0 +1,10 @@
+**/*
+!out/extension.js
+!out/extension.js.map
+!res/*.tcl
+!res/*.vhd
+!res/icon.png
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE
