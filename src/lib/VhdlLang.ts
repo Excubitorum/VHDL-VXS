@@ -12,6 +12,15 @@ import { logError, logInfo } from './LogUtils';
 const WIN32_FILE_NAME = 'vhdl_lang-x86_64-pc-windows-msvc.zip';
 const LINUX_FILE_NAME = 'vhdl_lang-x86_64-unknown-linux-gnu.zip';
 
+// Key of the global state storing the time of the last search for a new vhdl_lang release
+const LAST_UPDATE_CHECK_KEY: string = 'vhdl-vxs.vhdlLangLastUpdateCheck';
+
+// A new vhdl_lang release is searched at most once a day
+const UPDATE_CHECK_INTERVAL: number = 24 * 60 * 60 * 1000;
+
+// The running download or update check, so vhdl_lang isn't downloaded twice at the same time
+let runningUpdate: Promise<void> | undefined = undefined;
+
 type GitHubReleaseJson = {
     tag_name: string;
 }
@@ -47,21 +56,6 @@ export function getVhdlLangPath(context: vscode.ExtensionContext): string | null
     if (binaryName === null) { return null; }
 
     return path.join(context.extensionPath, 'res', binaryName);
-}
-
-/**
- * @brief Function checks if a vhdl_lang binary is present in extension path
- *
- * @param context The context form where the function was ran
- *
- * @returns Boolean based on if binary is present
- */
-export function checkForVhdlLang(context: vscode.ExtensionContext): boolean {
-    const pathToVhdlLang: string | null = getVhdlLangPath(context);
-    if (pathToVhdlLang === null) { return false; }
-
-    // Check if VHDL_lang binary is present
-    return fs.existsSync(pathToVhdlLang);
 }
 
 /**
@@ -128,7 +122,7 @@ export async function getVhdlLangExecutable(context: vscode.ExtensionContext): P
     const downloadUrl: string = 'https://github.com/VHDL-LS/rust_hdl/releases/latest/download/';
     const fileName: string = process.platform === 'win32' ? WIN32_FILE_NAME : LINUX_FILE_NAME;
 
-    logInfo('Downloading VHDL_lang!');
+    logInfo('Downloading VHDL_lang!', false);
 
     const pathToVhdlLang = path.join(context.extensionPath, 'res', binaryName);
 
@@ -191,17 +185,23 @@ export async function getVhdlLangExecutable(context: vscode.ExtensionContext): P
 }
 
 /**
- * @brief Checks the local and remote version of vhdl_lang and updates binary is needed
+ * @brief Runs a download or an update check of vhdl_lang. If one is running already, it is used instead of starting a second one.
+ *
+ * @param update The download or update check
+ *
+ * @returns The running download or update check
+ */
+function runUpdate(update: () => Promise<void>): Promise<void> {
+    runningUpdate ??= update().finally(() => { runningUpdate = undefined; });
+    return runningUpdate;
+}
+
+/**
+ * @brief Checks the local and remote version of vhdl_lang and downloads the new release if needed
  *
  * @param context The context form where the function was ran
  */
-export async function checkDownloadVhdlLang(context: vscode.ExtensionContext): Promise<void> {
-    if (!checkForVhdlLang(context)) {
-        // Download vhdl_lang version
-        await getVhdlLangExecutable(context);
-        return;
-    }
-
+async function updateVhdlLang(context: vscode.ExtensionContext): Promise<void> {
     // Get local and remote version numbers
     const localVersion: string = await getVhdlLangVersion(context);
     const remoteVersion: string | null = await getLatestReleaseFromGithub();
@@ -211,4 +211,34 @@ export async function checkDownloadVhdlLang(context: vscode.ExtensionContext): P
 
     // Download new vhdl_lang version
     await getVhdlLangExecutable(context);
+}
+
+/**
+ * @brief Gets the vhdl_lang binary used for formatting. VHDL_lang is only downloaded when it is needed: if the binary is missing,
+ * it is downloaded first. A new release is searched at most once a day in background, so formatting isn't delayed.
+ *
+ * @param context The context form where the function was ran
+ *
+ * @returns The path to the binary or null if it isn't available
+ */
+export async function getVhdlLang(context: vscode.ExtensionContext): Promise<string | null> {
+    const pathToVhdlLang: string | null = getVhdlLangPath(context);
+    if (pathToVhdlLang === null) { return null; }
+
+    // A running download replaces the binary at its end
+    if (runningUpdate !== undefined) { await runningUpdate; }
+
+    if (!fs.existsSync(pathToVhdlLang)) {
+        await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'Downloading VHDL_lang for formatting' }, () => runUpdate(() => getVhdlLangExecutable(context)));
+        return fs.existsSync(pathToVhdlLang) ? pathToVhdlLang : null;
+    }
+
+    if (Date.now() - context.globalState.get<number>(LAST_UPDATE_CHECK_KEY, 0) >= UPDATE_CHECK_INTERVAL) {
+        await context.globalState.update(LAST_UPDATE_CHECK_KEY, Date.now());
+
+        // Not awaited, the current binary is used for this formatting
+        runUpdate(() => updateVhdlLang(context));
+    }
+
+    return pathToVhdlLang;
 }

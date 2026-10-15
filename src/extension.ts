@@ -6,7 +6,6 @@ import * as statusBarCreator from './lib/StatusBarUtils';
 import * as stutterModeUtils from './lib/StutterModeUtils';
 import * as pathUtils from './lib/PathUtils';
 import * as xpr from './lib/XprUtils';
-import * as vhdlLang from './lib/VhdlLang';
 
 // Import command creators
 import * as manualActivateExtension from './commands/manualActivateExtension';
@@ -22,6 +21,7 @@ import * as openProjectInVivado from './commands/openProjectInVivado';
 import * as changeTopLevel from './commands/changeTopLevel';
 import * as addFileToProjectContext from './commands/addFileToProjectContext';
 import * as addFileToProject from './commands/addFileToProject';
+import * as addFileToSimulationSources from './commands/addFileToSimulationSources';
 import * as removeFileFromProjectContext from './commands/removeFileFromProjectContext';
 import * as removeFileFromProject from './commands/removeFileFromProject';
 import * as removeFileFromProjectExplorer from './commands/removeFileFromProjectExplorer';
@@ -105,6 +105,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     context.subscriptions.push(changeTopLevel.getCommand(context));
     context.subscriptions.push(addFileToProjectContext.getCommand(context));
     context.subscriptions.push(addFileToProject.getCommand(context));
+    context.subscriptions.push(addFileToSimulationSources.getCommand(context));
     context.subscriptions.push(removeFileFromProjectContext.getCommand(context));
     context.subscriptions.push(removeFileFromProject.getCommand(context));
     context.subscriptions.push(removeFileFromProjectExplorer.getCommand(context));
@@ -200,10 +201,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
         if (vivadoPath !== null) { vivado.checkVivadoVersion(vivadoPath); }
     }
 
-    // Handle checking for new versions of VHDL_lang and downloading the to fs
-    vhdlLang.checkDownloadVhdlLang(context);
-
-    // Create new document formatter for vhdl files
+    // Create new document formatter for vhdl files (VHDL_lang is downloaded the first time a file is formatted)
     context.subscriptions.push(vhdl.getFormatter(context));
 
     // Setup stutter mode, if feature flag is enabled

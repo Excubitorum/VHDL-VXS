@@ -5,7 +5,9 @@
 # argv: <path to project file (.xpr)> <command> <arguments...>
 #
 # Commands:
-#   add_files <vhdl file type or -> <file set> <file> [<file set> <file> ...]
+#   add_files <vhdl file type or -> <file set> <file> [<file set> <file> ...] [-remove <file set> <file> [<file set> <file> ...]]
+#       The files after -remove are removed after all files were added (used to move files between file sets), so no file is
+#       lost if adding a file fails.
 #   remove_files <file set> <file> [<file set> <file> ...]
 #   set_top <file set> <top level entity>
 #   set_part <part>
@@ -49,6 +51,20 @@ proc vxs_find_file {fileSet path} {
     return ""
 }
 
+# Removes a file from a file set, files that aren't part of the file set are skipped with a warning
+proc vxs_remove_file {fileSet file} {
+    set projectFileObject [vxs_find_file $fileSet $file]
+
+    if {$projectFileObject eq ""} {
+        puts "WARNING: \[VHDL-VXS\] '$file' isn't part of file set '$fileSet'"
+        return
+    }
+
+    set projectFilePath [get_property NAME $projectFileObject]
+    remove_files -fileset $fileSet $projectFileObject
+    puts "INFO: \[VHDL-VXS\] Removed '$projectFilePath' from file set '$fileSet'"
+}
+
 # Returns all files of the design and simulation sets with matching file types
 proc vxs_get_hdl_files {fileTypes} {
     set matchingFiles {}
@@ -69,9 +85,25 @@ open_project $projectFile
 switch -- $command {
     add_files {
         set vhdlFileType [lindex $arguments 0]
+        set removeIndex [lsearch -exact $arguments "-remove"]
 
-        foreach {fileSet file} [lrange $arguments 1 end] {
+        if {$removeIndex < 0} {
+            set filesToAdd [lrange $arguments 1 end]
+            set filesToRemove {}
+        } else {
+            set filesToAdd [lrange $arguments 1 [expr {$removeIndex - 1}]]
+            set filesToRemove [lrange $arguments [expr {$removeIndex + 1}] end]
+        }
+
+        foreach {fileSet file} $filesToAdd {
             set addedFiles [add_files -fileset $fileSet -norecurse $file]
+
+            # Vivado skips files that are part of the file set already
+            if {[llength $addedFiles] == 0} {
+                puts "WARNING: \[VHDL-VXS\] Vivado didn't add '$file' to file set '$fileSet'"
+                continue
+            }
+
             puts "INFO: \[VHDL-VXS\] Added '$file' to file set '$fileSet'"
 
             # Use the same vhdl standard as the other files of the project
@@ -81,21 +113,17 @@ switch -- $command {
             }
         }
 
+        # Removed only after all files were added (if adding fails, the script stops before)
+        foreach {fileSet file} $filesToRemove {
+            vxs_remove_file $fileSet $file
+        }
+
         update_compile_order -quiet
     }
 
     remove_files {
         foreach {fileSet file} $arguments {
-            set projectFileObject [vxs_find_file $fileSet $file]
-
-            if {$projectFileObject eq ""} {
-                puts "WARNING: \[VHDL-VXS\] '$file' isn't part of file set '$fileSet'"
-                continue
-            }
-
-            set projectFilePath [get_property NAME $projectFileObject]
-            remove_files -fileset $fileSet $projectFileObject
-            puts "INFO: \[VHDL-VXS\] Removed '$projectFilePath' from file set '$fileSet'"
+            vxs_remove_file $fileSet $file
         }
 
         update_compile_order -quiet

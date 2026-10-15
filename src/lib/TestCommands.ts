@@ -57,7 +57,7 @@ export async function runXsimTest(context: vscode.ExtensionContext, currentProje
     }
 
     const testScript: string | null = currentTestScriptPath === null ? null : pathUtils.getAbsolutePath(currentTestScriptPath);
-    const runnerPath: string = xsim.writeRunScripts(simDir, vivadoBinPath, commands, testbench, testScript, runTime);
+    const runnerPath: string = xsim.writeRunScripts(simDir, vivadoBinPath, commands, testbench, testScript, runTime, xsim.getVcdPath(project, testbench));
 
     // The runner changes into the simulation directory itself, the terminal stays in the project directory so the
     // simulation directory isn't locked by the terminal (e.g. when the project is cleaned)

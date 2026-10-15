@@ -16,6 +16,15 @@ export const GENERATED_FOLDERS_EXCLUDE: string = '**/{node_modules,.git,.Xil,*.r
 /** File extensions that can be added to a vivado project by the extension */
 export const SUPPORTED_SOURCE_EXTENSIONS: string[] = ['.vhd', '.vhdl', '.v', '.sv', '.xdc'];
 
+/** File extensions that can be added to the simulation sources of a vivado project by the extension */
+export const SIMULATION_SOURCE_EXTENSIONS: string[] = ['.vhd', '.vhdl', '.v', '.sv'];
+
+/** A file and the file set it is added to */
+type fileToAdd = {
+    filePath: string;
+    fileSet: string;
+}
+
 export type vivadoResult = {
     success: boolean;
     output: string;
@@ -400,10 +409,7 @@ export async function addFilesToProject(context: vscode.ExtensionContext, curren
     const project: xpr.vivadoProject | null = readVivadoProject(currentProjectPath);
     if (project === null) { return false; }
 
-    // New VHDL files use the same VHDL standard as the files already in the project
-    const vhdlFileType: string = xpr.getCommonFileType(project, xpr.VHDL_FILE_TYPES);
-    const args: string[] = ['add_files', ['VHDL 2008', 'VHDL 2019'].includes(vhdlFileType) ? vhdlFileType : '-'];
-    const addedFiles: string[] = [];
+    const filesToAdd: fileToAdd[] = [];
 
     for (const filePath of filePaths) {
         if (!SUPPORTED_SOURCE_EXTENSIONS.includes(path.extname(filePath).toLowerCase())) {
@@ -411,8 +417,11 @@ export async function addFilesToProject(context: vscode.ExtensionContext, curren
             continue;
         }
 
-        if (xpr.findProjectFiles(project, filePath).length > 0) {
-            logWarning('File "' + path.basename(filePath) + '" is already part of active project!');
+        const projectFiles: xpr.vivadoProjectFile[] = xpr.findProjectFiles(project, filePath);
+
+        if (projectFiles.length > 0) {
+            const fileSets: string = [...new Set(projectFiles.map(projectFile => projectFile.fileSet))].join(', ');
+            logWarning('File "' + path.basename(filePath) + '" is already part of active project (' + fileSets + ')!');
             continue;
         }
 
@@ -423,14 +432,115 @@ export async function addFilesToProject(context: vscode.ExtensionContext, curren
             continue;
         }
 
-        args.push(fileSet, pathUtils.toTclPath(filePath));
-        addedFiles.push(path.basename(filePath) + ' (' + fileSet + ')');
+        filesToAdd.push({ filePath: filePath, fileSet: fileSet });
     }
 
-    if (addedFiles.length === 0) { return false; }
+    if (filesToAdd.length === 0) { return false; }
 
-    const title: string = addedFiles.length === 1 ? 'Adding "' + addedFiles[0] + '" to project' : 'Adding ' + addedFiles.length + ' files to project';
+    return runAddFiles(context, currentProjectPath, vivadoBinPath, project, filesToAdd);
+}
+
+/**
+ * @brief Adds files to the file sets of the project with vivado
+ *
+ * @param context The context form where the function was ran
+ * @param currentProjectPath Workspace path to current project
+ * @param vivadoBinPath Path to vivado binaries
+ * @param project The project the files are added to
+ * @param files The files to add with the file set of each file
+ * @param filesToRemove Project files removed in the same vivado run after the files were added (to move files between file sets)
+ *
+ * @returns True if the files were added
+ */
+async function runAddFiles(context: vscode.ExtensionContext, currentProjectPath: string, vivadoBinPath: string, project: xpr.vivadoProject, files: fileToAdd[], filesToRemove: xpr.vivadoProjectFile[] = []): Promise<boolean> {
+    // New VHDL files use the same VHDL standard as the files already in the project
+    const vhdlFileType: string = xpr.getCommonFileType(project, xpr.VHDL_FILE_TYPES);
+    const args: string[] = ['add_files', ['VHDL 2008', 'VHDL 2019'].includes(vhdlFileType) ? vhdlFileType : '-'];
+
+    for (const file of files) {
+        args.push(file.fileSet, pathUtils.toTclPath(file.filePath));
+    }
+
+    // Vivado removes these files only after all files were added, so no file is lost if adding fails
+    if (filesToRemove.length > 0) {
+        args.push('-remove');
+
+        for (const file of filesToRemove) {
+            args.push(file.fileSet, pathUtils.toTclPath(file.path));
+        }
+    }
+
+    const title: string = files.length === 1
+        ? 'Adding "' + path.basename(files[0].filePath) + ' (' + files[0].fileSet + ')" to project'
+        : 'Adding ' + files.length + ' files to project';
+
     return runProjectCommand(context, currentProjectPath, vivadoBinPath, title, args);
+}
+
+/**
+ * @brief Adds HDL files to the simulation sources of the project, independent of the file set the file would be added to
+ * automatically (see addFilesToProject). This is needed for files used only by the simulation that aren't detected as testbench
+ * (e.g. simulation models or packages). Testbenches that are part of the design sources are moved to the simulation sources after
+ * the user confirmed it, copies imported into the simulation set are replaced by the file itself (see planSimulationSource).
+ *
+ * @param context The context form where the function was ran
+ * @param currentProjectPath Workspace path to current project
+ * @param vivadoBinPath Path to vivado binaries
+ * @param filePaths Absolute paths of the files to add
+ *
+ * @returns True if the project was changed
+ */
+export async function addFilesToSimulationSources(context: vscode.ExtensionContext, currentProjectPath: string, vivadoBinPath: string, filePaths: string[]): Promise<boolean> {
+    const project: xpr.vivadoProject | null = readVivadoProject(currentProjectPath);
+    if (project === null) { return false; }
+
+    const simulationSet: xpr.vivadoFileSet | undefined = xpr.getSimulationFileSet(project);
+
+    if (simulationSet === undefined) {
+        logError('The project has no simulation sources!');
+        return false;
+    }
+
+    const filesToAdd: fileToAdd[] = [];
+    const filesToRemove: xpr.vivadoProjectFile[] = [];
+    const movedFiles: string[] = [];
+
+    for (const filePath of filePaths) {
+        if (!SIMULATION_SOURCE_EXTENSIONS.includes(path.extname(filePath).toLowerCase())) {
+            logError('Only VHDL and Verilog files can be added to the simulation sources! ("' + path.basename(filePath) + '")');
+            continue;
+        }
+
+        const plan: xpr.simulationSourcePlan = xpr.planSimulationSource(project, filePath);
+
+        if (!plan.add && plan.designFiles.length === 0) {
+            logWarning('File "' + path.basename(filePath) + '" is already part of the simulation sources (' + simulationSet.name + ')!');
+            continue;
+        }
+
+        filesToRemove.push(...plan.designFiles);
+
+        if (plan.add) {
+            filesToRemove.push(...plan.importedCopies);
+            filesToAdd.push({ filePath: filePath, fileSet: simulationSet.name });
+        }
+
+        if (plan.designFiles.length > 0) { movedFiles.push('"' + path.basename(filePath) + '"'); }
+    }
+
+    if (filesToAdd.length === 0 && filesToRemove.length === 0) { return false; }
+
+    // Files of the design sources are used by synthesis and implementation, so a move has to be confirmed (e.g. a package used by the design)
+    if (movedFiles.length > 0) {
+        const answer: string | undefined = await vscode.window.showWarningMessage('Move ' + movedFiles.join(', ') + ' from the design sources to the simulation sources? Synthesis and implementation don\'t use the simulation sources.', { modal: true }, 'Move');
+        if (answer !== 'Move') { return false; }
+    }
+
+    // Files that are already part of the simulation sources are only removed from the design sources
+    if (filesToAdd.length === 0) { return removeFilesFromProject(context, currentProjectPath, vivadoBinPath, filesToRemove); }
+
+    // Adding and removing in one vivado run: the old entries are only removed, if all files were added
+    return runAddFiles(context, currentProjectPath, vivadoBinPath, project, filesToAdd, filesToRemove);
 }
 
 /**

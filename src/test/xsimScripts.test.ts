@@ -95,7 +95,7 @@ test('writes the windows runner script', () => {
     const simDir: string = xsim.getSimulationDirectory(project, 'sim_1');
     const commands: xsim.simulationCommands = xsim.parseSimulationCommands(simDir, 'win32')!;
 
-    const runnerPath: string = xsim.writeRunScripts(simDir, 'C:\\AMD\\Vivado\\2026.1\\Vivado\\bin', commands, 'tb_top', null, '10 us', 'win32');
+    const runnerPath: string = xsim.writeRunScripts(simDir, 'C:\\AMD\\Vivado\\2026.1\\Vivado\\bin', commands, 'tb_top', null, '10 us', xsim.getVcdPath(project, 'tb_top'), 'win32');
     const runner: string = fs.readFileSync(runnerPath, 'utf8');
     const runScript: string = fs.readFileSync(path.join(simDir, 'vhdl_vxs_run.tcl'), 'utf8');
     const bodyScript: string = fs.readFileSync(path.join(simDir, 'vhdl_vxs_body.tcl'), 'utf8');
@@ -105,9 +105,42 @@ test('writes the windows runner script', () => {
     assert.match(runner, /call xvhdl {2}--incr --relax -prj tb_top_vhdl\.prj -log xvhdl\.log\r\nif errorlevel 1 goto failed/);
     assert.match(runner, /call xelab .* xil_defaultlib\.tb_top -log elaborate\.log\r\nif errorlevel 1 goto failed/);
     assert.match(runner, /call xsim tb_top_behav -tclbatch ".*\/vhdl_vxs_run\.tcl" -log simulate\.log < nul/);
-    assert.match(runner, /findstr \/b \/c:"Error:" \/c:"Failure:" \/c:"FATAL_ERROR:" simulate\.log/);
+    assert.match(runner, /findstr \/b \/r \/c:"Error:" \/c:"Failure:" \/c:"FATAL_ERROR:" \/c:"ERROR: \\\[VHDL-VXS\\\]" simulate\.log > nul\r\nif not errorlevel 1 goto testsfailed/);
     assert.match(bodyScript, /catch \{run 10 us\}/);
     assert.match(runScript, /^source -notrace \{.*\/vhdl_vxs_body\.tcl\}\nquit\n$/);
+});
+
+test('writes a vcd file named after the testbench with every simulation', () => {
+    const project: xpr.vivadoProject = createTemporaryProject();
+    const simDir: string = xsim.getSimulationDirectory(project, 'sim_1');
+    const commands: xsim.simulationCommands = xsim.parseSimulationCommands(simDir, 'win32')!;
+
+    // The VCD file lies next to the folders of the simulation sets: <project>.sim/<testbench>.vcd
+    assert.equal(xsim.getVcdPath(project, 'tb_top'), path.join(project.projectDir, 'demo.sim', 'tb_top.vcd'));
+    assert.equal(path.dirname(xsim.getVcdPath(project, 'tb_top')), path.dirname(path.join(simDir, '..', '..')));
+
+    xsim.writeRunScripts(simDir, 'C:\\AMD\\Vivado\\2026.1\\Vivado\\bin', commands, 'tb_top', null, '10 us', xsim.getVcdPath(project, 'tb_top'), 'win32');
+    const bodyScript: string = fs.readFileSync(path.join(simDir, 'vhdl_vxs_body.tcl'), 'utf8');
+
+    assert.match(bodyScript, /set vxsVcdFile \{.*\/demo\.sim\/tb_top\.vcd\}/);
+    assert.match(bodyScript, /open_vcd \$vxsVcdFile/);
+    assert.match(bodyScript, /log_vcd -quiet \[get_objects -r \/\*\]/);
+    assert.match(bodyScript, /catch \{close_vcd\}/);
+
+    // The VCD file is opened before the simulation and closed afterwards, a failing simulation still closes it
+    const openIndex: number = bodyScript.indexOf('open_vcd');
+    const runIndex: number = bodyScript.indexOf('catch {run 10 us}');
+    const closeIndex: number = bodyScript.indexOf('if {$vxsVcdOpen}');
+
+    assert.ok(openIndex >= 0 && openIndex < runIndex, 'VCD file must be opened before the simulation');
+    assert.ok(runIndex < closeIndex, 'VCD file must be closed after the simulation');
+
+    // A problem with the VCD file must not abort the simulation: xsim doesn't fail if the file can't be opened, so the file is
+    // deleted before and checked after opening, the VCD file is only closed and reported if it was opened
+    assert.match(bodyScript, /catch \{file delete -force \$vxsVcdFile\}\nif \{\[file exists \$vxsVcdFile\]\} \{\n {4}puts "WARNING: \\\[VHDL-VXS\\\] Unable to replace the VCD file/);
+    assert.match(bodyScript, /catch \{open_vcd \$vxsVcdFile\}\n {4}if \{\[file exists \$vxsVcdFile\]\} \{\n {8}set vxsVcdOpen 1\n/);
+    assert.match(bodyScript, / {4}\} else \{\n {8}catch \{close_vcd\}\n {8}puts "WARNING: \\\[VHDL-VXS\\\] Unable to write the VCD file/);
+    assert.match(bodyScript, /if \{\$vxsVcdOpen\} \{\n {4}catch \{close_vcd\}\n {4}puts "INFO: \\\[VHDL-VXS\\\] VCD file written/);
 });
 
 test('writes the linux runner script with a test script', () => {
@@ -115,7 +148,7 @@ test('writes the linux runner script with a test script', () => {
     const simDir: string = xsim.getSimulationDirectory(project, 'sim_1');
     const commands: xsim.simulationCommands = xsim.parseSimulationCommands(simDir, 'linux')!;
 
-    const runnerPath: string = xsim.writeRunScripts(simDir, '/opt/Xilinx/2026.1/Vivado/bin', commands, 'tb_top', 'C:\\work\\tests\\run_tests.tcl', 'all', 'linux');
+    const runnerPath: string = xsim.writeRunScripts(simDir, '/opt/Xilinx/2026.1/Vivado/bin', commands, 'tb_top', 'C:\\work\\tests\\run_tests.tcl', 'all', xsim.getVcdPath(project, 'tb_top'), 'linux');
     const runner: string = fs.readFileSync(runnerPath, 'utf8');
     const bodyScript: string = fs.readFileSync(path.join(simDir, 'vhdl_vxs_body.tcl'), 'utf8');
 
@@ -123,5 +156,12 @@ test('writes the linux runner script with a test script', () => {
     assert.match(runner, /export PATH="\/opt\/Xilinx\/2026\.1\/Vivado\/bin:\$PATH"/);
     assert.match(runner, /xvlog --incr --relax -L uvm -prj tb_top_vlog\.prj \|\| failed/);
     assert.match(runner, /xsim tb_top_behav -tclbatch ".*\/vhdl_vxs_run\.tcl" -log simulate\.log < \/dev\/null \|\| failed/);
+    assert.match(runner, /grep -E '\^\(Error:\|Failure:\|FATAL_ERROR:\|ERROR: \\\[VHDL-VXS\\\]\)' simulate\.log/);
     assert.match(bodyScript, /source \{C:\/work\/tests\/run_tests\.tcl\}/);
+
+    // The test script runs between opening and closing the VCD file
+    const testScriptIndex: number = bodyScript.indexOf('source {C:/work/tests/run_tests.tcl}');
+
+    assert.ok(bodyScript.indexOf('open_vcd') < testScriptIndex);
+    assert.ok(testScriptIndex < bodyScript.indexOf('if {$vxsVcdOpen}'));
 });

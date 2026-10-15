@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { XMLParser } from 'fast-xml-parser';
+import { extractDesignUnitNames } from './HdlUtils';
 
 /*
  * This file contains all functions used to read data directly from a vivado project file (.xpr).
@@ -32,6 +33,15 @@ export interface vivadoFileSet {
     /** Top level of the file set, undefined if not set */
     top: string | undefined;
     files: vivadoProjectFile[];
+}
+
+export interface simulationSourcePlan {
+    /** Occurrences of the file in the design sources, the file is moved from there to the simulation sources */
+    designFiles: vivadoProjectFile[];
+    /** Copies of the file imported into the simulation set, they are replaced by the file itself */
+    importedCopies: vivadoProjectFile[];
+    /** True if the file itself isn't part of the simulation set yet */
+    add: boolean;
 }
 
 export interface vivadoRun {
@@ -405,6 +415,45 @@ export function findProjectFiles(project: vivadoProject, filePath: string): viva
     }
 
     return matches;
+}
+
+/**
+ * @brief Gets the file of the design sources that declares the top level
+ *
+ * @param project The project
+ *
+ * @returns The file or undefined if no top level is set or no enabled file declares it
+ */
+export function getTopLevelFile(project: vivadoProject): vivadoProjectFile | undefined {
+    const designFileSet: vivadoFileSet | undefined = getDesignFileSet(project);
+    const topLevel: string | undefined = designFileSet?.top;
+
+    if (designFileSet === undefined || topLevel === undefined) { return undefined; }
+
+    return designFileSet.files.find(file => file.enabled && extractDesignUnitNames(file.path).some(name => name.toLowerCase() === topLevel.toLowerCase()));
+}
+
+/**
+ * @brief Plans what has to be done to make a file part of the simulation sources. Files of the design sources are also used by the
+ * simulation, only testbenches and files used only for the simulation have to be added to the simulation sources. A testbench
+ * that was added to the design sources is moved, a copy imported into the simulation set (e.g. by "Copy sources into project" of
+ * the vivado GUI) is replaced by the file itself, so changes of the file are used by the simulation.
+ *
+ * @param project The project
+ * @param filePath Absolute path of the file
+ *
+ * @returns The plan, nothing has to be done if the file is part of the simulation sources already
+ */
+export function planSimulationSource(project: vivadoProject, filePath: string): simulationSourcePlan {
+    const simulationSetName: string | undefined = getSimulationFileSet(project)?.name;
+    const designSetNames: string[] = project.fileSets.filter(fileSet => fileSet.type === 'DesignSrcs').map(fileSet => fileSet.name);
+    const occurrences: vivadoProjectFile[] = findProjectFiles(project, filePath);
+
+    return {
+        designFiles: occurrences.filter(file => designSetNames.includes(file.fileSet)),
+        importedCopies: occurrences.filter(file => file.fileSet === simulationSetName && file.importedFrom !== undefined),
+        add: !occurrences.some(file => file.fileSet === simulationSetName && file.importedFrom === undefined)
+    };
 }
 
 /**

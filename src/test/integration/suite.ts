@@ -135,7 +135,7 @@ export async function run(): Promise<void> {
 
             assert.ok(designFiles().includes('src/blinker.vhd'));
             assert.ok(designFiles().includes('src/legacy.v'));
-            assert.ok(messages.includes('showWarningMessage: File "top.xdc" is already part of active project!'));
+            assert.ok(messages.includes('showWarningMessage: File "top.xdc" is already part of active project (constrs_1)!'));
             assert.ok(messages.includes('showInformationMessage: Added files to active project!'));
         }],
 

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import * as path from 'path';
 import * as xpr from '../lib/XprUtils';
+import { isTestbenchFile } from '../lib/HdlUtils';
 
 const FIXTURES: string = path.join(__dirname, '..', '..', 'test-fixtures');
 const PROJECT_ROOT: string = path.join(FIXTURES, 'project');
@@ -110,4 +111,74 @@ test('resolves vivado path variables', () => {
 
 test('rejects files that are no vivado projects', () => {
     assert.throws(() => xpr.parseProject(PROJECT_FILE, '<?xml version="1.0"?><Other/>'));
+});
+
+/**
+ * @brief Creates a project with the given files (relative to the project root), the files are referenced directly (not imported)
+ */
+function createProject(designFiles: string[], simulationFiles: string[], designTop: string): xpr.vivadoProject {
+    const fileNodes = (files: string[]): string => files.map(file => '<File Path="$PPRDIR/../' + file + '"><FileInfo/></File>').join('');
+
+    return xpr.parseProject(PROJECT_FILE, '<?xml version="1.0"?><Project><Configuration><Option Name="ActiveSimSet" Val="sim_1"/></Configuration><FileSets>'
+        + '<FileSet Name="sources_1" Type="DesignSrcs">' + fileNodes(designFiles) + '<Config><Option Name="TopModule" Val="' + designTop + '"/></Config></FileSet>'
+        + '<FileSet Name="sim_1" Type="SimulationSrcs">' + fileNodes(simulationFiles) + '</FileSet>'
+        + '</FileSets></Project>');
+}
+
+test('gets the file declaring the top level of the design sources', () => {
+    const project: xpr.vivadoProject = xpr.readProject(PROJECT_FILE);
+
+    assert.equal(relativePath(xpr.getTopLevelFile(project)!.path), 'src/top.vhd');
+
+    // A testbench in the design sources can become the top level (vivado selects the highest design unit of the hierarchy)
+    const testbenchProject: xpr.vivadoProject = createProject(['src/top.vhd', 'sim/tb_top.vhd'], [], 'tb_top');
+    const topLevelFile: xpr.vivadoProjectFile = xpr.getTopLevelFile(testbenchProject)!;
+
+    assert.equal(relativePath(topLevelFile.path), 'sim/tb_top.vhd');
+    assert.equal(isTestbenchFile(topLevelFile.path), true);
+    assert.equal(isTestbenchFile(xpr.getTopLevelFile(project)!.path), false);
+
+    // No file declares the top level or no top level is set
+    assert.equal(xpr.getTopLevelFile(createProject(['src/top.vhd'], [], 'missing')), undefined);
+    assert.equal(xpr.getTopLevelFile(createProject(['src/top.vhd'], [], '')), undefined);
+});
+
+test('plans to add a new file to the simulation sources', () => {
+    const project: xpr.vivadoProject = xpr.readProject(PROJECT_FILE);
+    const plan: xpr.simulationSourcePlan = xpr.planSimulationSource(project, path.join(PROJECT_ROOT, 'sim', 'new_model.vhd'));
+
+    assert.deepEqual(plan, { designFiles: [], importedCopies: [], add: true });
+});
+
+test('plans to replace a copy imported into the simulation sources by the file itself', () => {
+    const project: xpr.vivadoProject = xpr.readProject(PROJECT_FILE);
+    const plan: xpr.simulationSourcePlan = xpr.planSimulationSource(project, path.join(PROJECT_ROOT, 'sim', 'tb_top.vhd'));
+
+    assert.equal(plan.add, true);
+    assert.equal(plan.designFiles.length, 0);
+    assert.deepEqual(plan.importedCopies.map(file => [file.fileSet, relativePath(file.path)]), [['sim_1', 'prj/demo.srcs/sim_1/imports/sim/tb_top.vhd']]);
+});
+
+test('plans to move a testbench from the design sources to the simulation sources', () => {
+    // A testbench that was added to the design sources
+    const project: xpr.vivadoProject = createProject(['src/top.vhd', 'sim/tb_top.vhd'], [], 'tb_top');
+    const plan: xpr.simulationSourcePlan = xpr.planSimulationSource(project, path.join(PROJECT_ROOT, 'sim', 'tb_top.vhd'));
+
+    assert.equal(plan.add, true);
+    assert.deepEqual(plan.designFiles.map(file => [file.fileSet, relativePath(file.path)]), [['sources_1', 'sim/tb_top.vhd']]);
+    assert.equal(plan.importedCopies.length, 0);
+});
+
+test('plans nothing for files that are part of the simulation sources already', () => {
+    const project: xpr.vivadoProject = createProject(['src/top.vhd'], ['sim/tb_top.vhd'], 'top');
+    const plan: xpr.simulationSourcePlan = xpr.planSimulationSource(project, path.join(PROJECT_ROOT, 'sim', 'tb_top.vhd'));
+
+    assert.deepEqual(plan, { designFiles: [], importedCopies: [], add: false });
+
+    // A file that is part of both file sets is only removed from the design sources
+    const duplicateProject: xpr.vivadoProject = createProject(['src/top.vhd', 'sim/tb_top.vhd'], ['sim/tb_top.vhd'], 'top');
+    const duplicatePlan: xpr.simulationSourcePlan = xpr.planSimulationSource(duplicateProject, path.join(PROJECT_ROOT, 'sim', 'tb_top.vhd'));
+
+    assert.equal(duplicatePlan.add, false);
+    assert.deepEqual(duplicatePlan.designFiles.map(file => file.fileSet), ['sources_1']);
 });

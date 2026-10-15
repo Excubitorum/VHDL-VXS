@@ -3,7 +3,7 @@
     "displayName": "VHDL Vivado XSim Simulation",
     "publisher": "local",
     "description": "VS Code extension to compile, program and simulate AMD Vivado projects and to generate testbenches for vhdl entities. Vivado port of VHDL-QQS.",
-    "version": "1.0.1",
+    "version": "1.1.2",
     "license": "GPL-3.0-only",
     "engines": {
         "vscode": "^1.97.0"
@@ -111,6 +111,10 @@
                 "title": "VHDL-VXS: Add current File to Project"
             },
             {
+                "command": "vhdl-vxs.addFileToSimulationSources",
+                "title": "VHDL-VXS: Add File to Simulation Sources"
+            },
+            {
                 "command": "vhdl-vxs.removeFileFromProjectContext",
                 "title": "VHDL-VXS: Remove File from Project"
             },
@@ -184,6 +188,10 @@
                     "when": "resourceExtname =~ /^\\.(vhdl?|s?v|xdc)$/i"
                 },
                 {
+                    "command": "vhdl-vxs.addFileToSimulationSources",
+                    "when": "resourceExtname =~ /^\\.(vhdl?|s?v)$/i"
+                },
+                {
                     "command": "vhdl-vxs.removeFileFromProject",
                     "when": "resourceExtname =~ /^\\.(vhdl?|s?v|xdc)$/i"
                 }
@@ -192,6 +200,10 @@
                 {
                     "command": "vhdl-vxs.addFileToProjectContext",
                     "when": "resourceExtname =~ /^\\.(vhdl?|s?v|xdc)$/i"
+                },
+                {
+                    "command": "vhdl-vxs.addFileToSimulationSources",
+                    "when": "resourceExtname =~ /^\\.(vhdl?|s?v)$/i"
                 },
                 {
                     "command": "vhdl-vxs.removeFileFromProjectContext",
@@ -257,6 +269,113 @@
                     "type": "boolean",
                     "default": false,
                     "description": "Enable/Disable Stutter mode feature - emacs-like shortcuts (Requires restart)"
+                },
+                "vhdl-vxs.formatter.insertFinalNewline": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Insert a final new line at the end of the file when formatting, if it is missing"
+                },
+                "vhdl-vxs.formatter.align.all": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Align `:`, `:=`, `<=`, `=>` and the comments at the end of consecutive lines in the whole file (declarations, ports, parameters, assignments and port maps)"
+                },
+                "vhdl-vxs.formatter.align.port": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Align the names, types, default values and comments of port declarations"
+                },
+                "vhdl-vxs.formatter.align.generic": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Align the names, types, default values and comments of generic declarations"
+                },
+                "vhdl-vxs.formatter.align.function": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Align the parameters (and their comments) of functions"
+                },
+                "vhdl-vxs.formatter.align.procedure": {
+                    "type": "boolean",
+                    "default": false,
+                    "markdownDescription": "Align the parameters (and their comments) of procedures"
+                },
+                "vhdl-vxs.formatter.align.mode": {
+                    "type": "string",
+                    "default": "Local",
+                    "enum": [
+                        "Local",
+                        "Global"
+                    ],
+                    "enumDescriptions": [
+                        "Align consecutive lines",
+                        "Align all lines of a block with the same indentation, also across blank lines, comments and other statements"
+                    ],
+                    "description": "Lines that are aligned with each other"
+                },
+                "vhdl-vxs.formatter.case.keyword": {
+                    "type": "string",
+                    "default": "LowerCase",
+                    "enum": [
+                        "UpperCase",
+                        "LowerCase",
+                        "DefaultCase",
+                        "KeepCase"
+                    ],
+                    "enumDescriptions": [
+                        "Keywords in upper case (ENTITY, PORT, ...)",
+                        "Keywords in lower case (entity, port, ...), like VHDL_lang",
+                        "First letter in upper case (Entity, Port, ...), like the archived VHDL Formatter",
+                        "Keep the case of the keywords as written in the file"
+                    ],
+                    "description": "Case of the VHDL keywords"
+                },
+                "vhdl-vxs.formatter.case.typename": {
+                    "type": "string",
+                    "default": "KeepCase",
+                    "enum": [
+                        "UpperCase",
+                        "LowerCase",
+                        "DefaultCase",
+                        "KeepCase"
+                    ],
+                    "enumDescriptions": [
+                        "Type names in upper case (STD_LOGIC, UNSIGNED, ...)",
+                        "Type names in lower case (std_logic, unsigned, ...)",
+                        "First letter in upper case (Std_logic, Unsigned, ...), like the archived VHDL Formatter",
+                        "Keep the case of the type names as written in the file, like VHDL_lang"
+                    ],
+                    "markdownDescription": "Case of the standard type names (e.g. `std_logic`, `std_logic_vector`, `unsigned`, `integer`, `boolean`)"
+                },
+                "vhdl-vxs.formatter.newline.port": {
+                    "type": "string",
+                    "default": "None",
+                    "enum": [
+                        "NewLine",
+                        "NoNewLine",
+                        "None"
+                    ],
+                    "enumDescriptions": [
+                        "\"port\" and \"(\" on separate lines (also for \"port map\")",
+                        "\"port (\" on one line",
+                        "Like formatted by VHDL_lang (\"port (\" on one line)"
+                    ],
+                    "description": "Line break between \"port\" and \"(\" of port lists and port maps"
+                },
+                "vhdl-vxs.formatter.newline.generic": {
+                    "type": "string",
+                    "default": "None",
+                    "enum": [
+                        "NewLine",
+                        "NoNewLine",
+                        "None"
+                    ],
+                    "enumDescriptions": [
+                        "\"generic\" and \"(\" on separate lines (also for \"generic map\")",
+                        "\"generic (\" on one line",
+                        "Like formatted by VHDL_lang (\"generic (\" on one line)"
+                    ],
+                    "description": "Line break between \"generic\" and \"(\" of generic lists and generic maps"
                 }
             }
         }

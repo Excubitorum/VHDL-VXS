@@ -8,7 +8,7 @@ import { isValidRunTime } from './XsimScripts';
 
 // Generation and execution of the simulation scripts
 export type { simulationCommands } from './XsimScripts';
-export { getSimulationDirectory, needsScriptGeneration, writeStamp, parseSimulationCommands, writeRunScripts } from './XsimScripts';
+export { getSimulationDirectory, getVcdPath, needsScriptGeneration, writeStamp, parseSimulationCommands, writeRunScripts } from './XsimScripts';
 
 export interface TestbenchQuickPickItem extends vscode.QuickPickItem {
     testbench: string;

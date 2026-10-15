@@ -22,12 +22,12 @@ VHDL-VXS is a port of [VHDL-QQS](https://github.com/BakxY/VHDL-QQS) by BakxY fro
 * **Analysis and Elaboration:** Check your design quickly with the RTL elaboration of Vivado.
 * **Programming:** Program the connected FPGA directly from VS Code, or open the Vivado Hardware Manager with the bitstream already selected.
 * **RTL Viewer:** Open the schematic of the elaborated design in Vivado.
-* **XSim Simulation:** Run your testbenches with the Vivado simulator. Vivado is only started if the project changed, otherwise the changed files are compiled incrementally and the simulation starts within seconds. Failed assertions (`severity error`/`failure`) are summarized at the end.
+* **XSim Simulation:** Run your testbenches with the Vivado simulator. Vivado is only started if the project changed, otherwise the changed files are compiled incrementally and the simulation starts within seconds. Failed assertions (`severity error`/`failure`) are summarized at the end. Every simulation writes a VCD file, which can be opened with waveform viewers like GTKWave or Surfer.
 * **Project Configuration within VS Code:** Change the top level entity, the device (family and part), the board and the VHDL/Verilog version of your project.
-* **Manage Project Files:** Add and remove files from the explorer, the editor or the Vivado Project Explorer. Constraints (`.xdc`) are added to the constraint set and testbenches to the simulation set automatically.
+* **Manage Project Files:** Add and remove files from the explorer, the editor or the Vivado Project Explorer. Constraints (`.xdc`) are added to the constraint set and testbenches to the simulation set automatically, other simulation files can be added to the simulation set explicitly.
 * **Automated Testbench Generation:** Generate a testbench template for any VHDL entity.
 * **Entity Templates and Components:** Create new entities from a template and insert component declarations with instances of existing entities.
-* **Formatting Source Files:** Format your VHDL code using [VHDL_lang](https://github.com/VHDL-LS/rust_hdl).
+* **Formatting Source Files:** Format your VHDL code using [VHDL_lang](https://github.com/VHDL-LS/rust_hdl), with options for alignment, the case of keywords and type names and line breaks.
 * **Stutter Mode (Optional):** Emacs-like shortcuts (`,,` → `<=`, `..` → `=>`, `::` → `:=`).
 
 ## Installation
@@ -58,6 +58,7 @@ Open the settings (Ctrl + ,) and search for "VHDL-VXS":
 | `vhdl-vxs.programmerMode` | `direct` | `direct`: program the FPGA from the terminal. `gui`: open the Vivado Hardware Manager with the bitstream selected. |
 | `vhdl-vxs.vivadoJobs` | `4` | Number of parallel jobs of the Vivado runs. |
 | `vhdl-vxs.stutterModeFeatureFlag` | `false` | Enable the stutter mode (requires restart). |
+| `vhdl-vxs.formatter.*` | output of VHDL_lang | Options of the formatter, see [7. Use the formatter](#7-use-the-formatter). |
 
 > [!NOTE]
 > To keep the status bar clean, VHDL-VXS shows no buttons in workspaces without a Vivado project (`.xpr` file) and only the project button (`Vivado: None`) until a project is selected. All other buttons appear after a project was selected. So VHDL-VXS can be installed together with VHDL-QQS; if both extensions are active in the same workspace, disable the extension you don't need for this workspace in the extensions view ("Disable (Workspace)").
@@ -104,7 +105,7 @@ lib.files = [
 | Analyse and elaborate | RTL elaboration (`synth_design -rtl`) |
 | Clean output folder (`output_files`, `db`, `incremental_db`) | Clean output folder (`<project>.runs`, `.cache`, `.sim`, `.Xil`, Vivado logs). Sources (`.srcs`), IP outputs (`.gen`) and hardware settings (`.hw`) are kept. |
 | Open programmer (Quartus Programmer with `.sof`) | Program the FPGA directly or open the Hardware Manager with the `.bit` file (setting `programmerMode`) |
-| Open RTL Viewer | Schematic of the elaborated design in Vivado |
+| Open RTL Viewer (standalone viewer `qnui`) | Schematic of the elaborated design in the Vivado GUI (Vivado has no standalone schematic viewer) |
 | `Questa: <project>` (`.mpf`) | `XSim: <testbench>` (testbench of the simulation set) |
 | `Test Script: <script>` (`.do`) | `Test Script: <script>` (`.tcl`, executed by XSim, optional) |
 | Run Questa tests (`vsim -c -do`) | Run XSim tests (`xvhdl`/`xelab`/`xsim`) |
@@ -112,7 +113,7 @@ lib.files = [
 | `vhdl-qqs.quartusBinPath` | `vhdl-vxs.vivadoBinPath` |
 | `vhdl-qqs.questaFeatureFlag`, `vhdl-qqs.questaBinPath` | `vhdl-vxs.xsimFeatureFlag` (XSim is part of Vivado, no separate path needed) |
 | All status bar buttons are always shown (also without project, see VHDL-QQS issue #60) | No buttons in workspaces without Vivado project, only the project selection until a project is selected |
-| - | New: `vhdl-vxs.xsimRunTime`, `vhdl-vxs.programmerMode`, `vhdl-vxs.vivadoJobs`, command "Open active project in Vivado" |
+| - | New: `vhdl-vxs.xsimRunTime`, `vhdl-vxs.programmerMode`, `vhdl-vxs.vivadoJobs`, commands "Open active project in Vivado" and "Add File to Simulation Sources", VCD file of every simulation |
 
 In Vivado the VHDL standard is set per file. The property "VHDL Version" shows the standard of all VHDL files of the project and changes it for all files. New files added by the extension get the standard of the existing files.
 
@@ -121,7 +122,7 @@ In Vivado the VHDL standard is set per file. The property "VHDL Version" shows t
 * **Reading project data** (source files, top level, part, board, ...) is done directly from the `.xpr` file. This is instant, so the views are always up to date. They are also refreshed automatically when Vivado changes the project file.
 * **Modifying the project** (add/remove files, top level, part, board, file types) is done by Vivado itself in batch mode (`res/project.tcl`), so the project file is always written correctly. Starting Vivado takes about 10 seconds, a progress notification is shown meanwhile.
 * **Compilation, analysis and programming** run in the terminal ("Vivado Compilation", "Vivado Programmer"), just like in VHDL-QQS.
-* **Simulation:** Vivado generates the simulation scripts of the project once (`launch_simulation -scripts_only`). The extension then runs the compile, elaborate and simulate steps directly in the terminal ("XSim Tests"). Vivado is only started again if the project file or the selected testbench changed.
+* **Simulation:** Vivado generates the simulation scripts of the project once (`launch_simulation -scripts_only`). The extension then runs the compile, elaborate and simulate steps directly in the terminal ("XSim Tests"). Vivado is only started again if the project file or the selected testbench changed. XSim writes all signals of the design to a VCD file (`open_vcd`, `log_vcd`, `close_vcd` around the simulation).
 
 ## Usage
 
@@ -137,7 +138,7 @@ The selection is stored per workspace.
 #### 1.2 Selecting a XSim Testbench and Test Script
 
 * **Testbench:** Click the `XSim: None` button in the status bar or use "VHDL-VXS: Select XSim Testbench". All entities of the simulation sources (and testbenches of the design sources) are listed, testbenches first.
-* **Test Script (optional):** Click the `Test Script: None` button or use "VHDL-VXS: Select XSim Test Script Path" to select a tcl script that is executed by XSim instead of `run all` (e.g. `run 10 us` or your own checks). Select "None" to run the simulation for the time set in `vhdl-vxs.xsimRunTime`. The script is executed in the simulation directory of the project (`<project>.sim/sim_1/behav/xsim`).
+* **Test Script (optional):** Click the `Test Script: None` button or use "VHDL-VXS: Select XSim Test Script Path" to select a tcl script that is executed by XSim instead of `run all` (e.g. `run 10 us` or your own checks). Select "None" to run the simulation for the time set in `vhdl-vxs.xsimRunTime`. The script is executed in the simulation directory of the project (`<project>.sim/sim_1/behav/xsim`). The VCD file is opened before and closed after the script, so the script must not call `open_vcd`/`close_vcd` itself (XSim can only write one VCD file at a time).
 
 #### 1.3 Adding/Removing Files from Project
 
@@ -145,6 +146,7 @@ The selection is stored per workspace.
     * Constraints (`.xdc`) are added to the constraint set (`constrs_1`).
     * Testbenches (name like `tb_*` or `*_tb`, or an entity/module without ports) are added to the simulation set (`sim_1`).
     * All other files are added to the design sources (`sources_1`).
+* **Adding Simulation Files:** Files of the design sources are also used by the simulation, so only testbenches and files used only by the simulation (e.g. simulation models or packages of your testbenches) belong into the simulation sources. Testbenches are detected automatically (see above), use "VHDL-VXS: Add File to Simulation Sources" (explorer and editor context menu, command palette) to add any other VHDL or Verilog file to the simulation set. The command also repairs testbenches that ended up in the design sources (e.g. added with the Vivado GUI): after you confirmed it, the file is moved from the design sources to the simulation sources. Copies that Vivado imported into the project ("Copy sources into project") are replaced by the file itself, so your changes are simulated.
 * **Removing a File:** Use the context menus or the minus icon in the "Project Source Files" view to select a file to remove. The file is only removed from the project, not deleted.
 * **Refreshing Source Files:** Use the refresh icon in the "Project Source Files" view. The view is also refreshed automatically when the project file changes (e.g. by Vivado).
 
@@ -180,7 +182,11 @@ Use "VHDL-VXS: Clean vivado output folder" or the clean button (trash icon). The
 
 #### 2.5 Opening the RTL Viewer
 
-Use "VHDL-VXS: Open RTL Viewer for active project" or the RTL Viewer button (circuit board icon). Vivado opens the elaborated design and shows its schematic.
+Use "VHDL-VXS: Open RTL Viewer for active project" or the RTL Viewer button (circuit board icon). Vivado opens the project and the elaborated design of the top level and shows its schematic.
+
+Unlike Quartus, Vivado has no standalone schematic viewer: The schematic is always shown in the Vivado GUI, and the windows of the GUI can't be arranged by scripts. Use the float button in the upper right corner of the "Schematic" window to show it as separate window.
+
+If the top level of the design sources is a testbench (e.g. a testbench was added to the design sources), the schematic shows the testbench instead of your design and a warning is shown. Move the testbench to the simulation sources (see 1.3) or change the top level.
 
 #### 2.6 Changing the Top-Level Entity
 
@@ -203,6 +209,8 @@ The testbench is saved next to the entity file as `<entity>_tb.vhd`. You can ope
 * **Step 2: Run Tests:** Use "VHDL-VXS: Run XSim Tests" or the run tests button (beaker icon).
 
 The simulation runs in the terminal "XSim Tests". The first run (and every run after the project changed) prepares the simulation with Vivado, which takes a few seconds. Afterwards only changed files are compiled again. Messages of `report` and `assert` statements are shown in the terminal; if errors or failures were reported, they are listed again at the end.
+
+Every simulation writes the waveform of all signals to the VCD file `<project>.sim/<testbench>.vcd`, next to the folder of the simulation set (`sim_1`). The path is shown at the end of the simulation, open the file with a waveform viewer like [GTKWave](https://gtkwave.sourceforge.net/) or [Surfer](https://surfer-project.org/). The folder `<project>.sim` is generated by Vivado, so "Clean vivado output folder" deletes the VCD file as well. Signals of types that can't be stored in VCD files (e.g. `integer`, `boolean`, enumerations or records) are skipped. If the VCD file of the last run is still opened by a program that locks it, a warning is shown and the simulation runs without writing a new VCD file.
 
 ### 5. Manual Activation
 
@@ -229,7 +237,8 @@ In workspaces containing a Vivado project only the project selection (1) is show
 
 1. **Generate Testbench:** Available when right-clicking on selected code in an editor.
 2. **Add File to Project:** Available when right-clicking on VHDL, Verilog or constraint files in the explorer or editor.
-3. **Remove File from Project:** Available when right-clicking on VHDL, Verilog or constraint files in the explorer or editor.
+3. **Add File to Simulation Sources:** Available when right-clicking on VHDL or Verilog files in the explorer or editor.
+4. **Remove File from Project:** Available when right-clicking on VHDL, Verilog or constraint files in the explorer or editor.
 
 #### 6.3 Vivado Project Explorer View
 
@@ -245,6 +254,38 @@ All commands are available in the command palette (Ctrl+Shift+P). Type "VHDL-VXS
 ### 7. Use the formatter
 
 Open a VHDL file and run "Format Document" from the command palette. If you use another VHDL formatter, select the formatter with "Format Document With...".
+
+The file is formatted by VHDL_lang, which writes keywords in lower case and every port, generic and parameter on its own line. VHDL_lang is downloaded from GitHub ([rust_hdl](https://github.com/VHDL-LS/rust_hdl/releases)) the first time you format a file; afterwards a new release is searched at most once a day while formatting. The file must be free of syntax errors to be formatted.
+
+The following settings change the result (the defaults keep the output of VHDL_lang):
+
+| Setting | Values (default first) | Description |
+| --- | --- | --- |
+| `vhdl-vxs.formatter.align.all` | `false`, `true` | Align `:`, `:=`, `<=`, `=>` and the comments at the end of consecutive lines in the whole file (declarations, ports, parameters, assignments, port maps). |
+| `vhdl-vxs.formatter.align.port` / `.generic` / `.function` / `.procedure` | `false`, `true` | Align only the declarations of ports, generics or the parameters of functions/procedures (names, types, default values and comments; the modes `in`/`out` aren't aligned). |
+| `vhdl-vxs.formatter.align.mode` | `Local`, `Global` | `Local` aligns consecutive lines, `Global` all lines of a block, also across blank lines and comments. |
+| `vhdl-vxs.formatter.case.keyword` | `LowerCase`, `UpperCase`, `DefaultCase`, `KeepCase` | Case of the keywords: `DefaultCase` writes the first letter in upper case (`Entity`, `Port`), `KeepCase` keeps the case as written in the file. |
+| `vhdl-vxs.formatter.case.typename` | `KeepCase`, `UpperCase`, `LowerCase`, `DefaultCase` | Case of the standard type names (`std_logic`, `unsigned`, `integer`, ...), values like `case.keyword`. |
+| `vhdl-vxs.formatter.newline.port` / `.generic` | `None`, `NewLine`, `NoNewLine` | `NewLine` writes `port` and `(` (also of `port map`) on separate lines, `NoNewLine` and `None` keep `port (`. |
+| `vhdl-vxs.formatter.insertFinalNewline` | `false`, `true` | Insert a new line at the end of the file, if it is missing. |
+
+The settings use the names and values of the archived "VHDL Formatter" extension (VHDL-QQS issue #65) and format like it: If a `vhdl-vxs.formatter.*` setting isn't set, your setting `vhdl.formatter.*` with the same name is used, so the configuration of that extension can be kept. The line breaks are always made by VHDL_lang (e.g. every parameter on its own line). Example:
+
+```json
+"vhdl-vxs.formatter.align.all": true,
+"vhdl-vxs.formatter.case.keyword": "DefaultCase",
+"vhdl-vxs.formatter.case.typename": "LowerCase"
+```
+
+```vhdl
+Entity Counter Is
+    Port (
+        clk            : In std_logic; -- system clock
+        enable_counter : In std_logic; -- count enable
+        q              : Out unsigned(7 Downto 0)
+    );
+End Entity Counter;
+```
 
 ## Supported Vivado versions
 
