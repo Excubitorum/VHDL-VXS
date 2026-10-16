@@ -32,6 +32,7 @@ import * as selectXsimTestbench from './commands/selectXsimTestbench';
 import * as selectXsimTestScript from './commands/selectXsimTestScript';
 import * as runXsimTest from './commands/runXsimTest';
 import * as changeVivadoProjectProperty from './commands/changeVivadoProjectProperty';
+import * as createGitignore from './commands/createGitignore';
 import * as genDebugDevInfo from './commands/genDebugDevInfo';
 
 // Import code formatters
@@ -116,6 +117,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     context.subscriptions.push(selectXsimTestScript.getCommand(context));
     context.subscriptions.push(runXsimTest.getCommand(context));
     context.subscriptions.push(changeVivadoProjectProperty.getCommand(context));
+    context.subscriptions.push(createGitignore.getCommand(context));
     context.subscriptions.push(genDebugDevInfo.getCommand(context));
 
     // Create status bar item to display the active vivado project
