@@ -6,6 +6,7 @@ VHDL-VXS is a port of [VHDL-QQS](https://github.com/BakxY/VHDL-QQS) by BakxY fro
 
 ## Table of Contents
 
+- [TL;DR – quick and dirty start](#tldr--quick-and-dirty-start)
 - [Features](#features)
 - [Installation](#installation)
 - [Initial setup](#initial-setup)
@@ -15,6 +16,20 @@ VHDL-VXS is a port of [VHDL-QQS](https://github.com/BakxY/VHDL-QQS) by BakxY fro
 - [Usage](#usage)
 - [Supported Vivado versions](#supported-vivado-versions)
 - [License](#license)
+
+## TL;DR – quick and dirty start
+
+1. Open the folder of a project created with Vivado (`.xpr`) in VS Code.
+2. Select the Vivado project with the `Vivado: None` button at the bottom left of the status bar.
+3. Write a new VHDL file.
+4. Right-click the file in the explorer → "VHDL-VXS: Add File to Project".
+5. Set it as top level entity with the `Top Level: ...` button in the status bar.
+6. Click the analysis button (check icon) in the status bar to analyse and elaborate the design.
+7. Click the programmer button (flame icon) and program the FPGA (if the bitstream is missing or outdated, you are asked to compile first).
+8. Optional: Right-click a testbench VHDL file → "VHDL-VXS: Add File to Simulation Sources" (testbenches named `*_tb`/`tb_*` are added there automatically in step 4).
+9. Select the testbench with the `XSim: None` button in the status bar.
+10. Start the simulation with the run tests button (beaker icon).
+11. Open the waveform `<project>.sim/<testbench>.vcd` with [VaporView](https://marketplace.visualstudio.com/items?itemName=lramseyer.vaporview) or [Surfer](https://marketplace.visualstudio.com/items?itemName=surfer-project.surfer).
 
 ## Features
 
