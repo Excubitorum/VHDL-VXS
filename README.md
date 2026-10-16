@@ -286,6 +286,7 @@ The following settings change the result (the defaults keep the output of VHDL_l
 | `vhdl-vxs.formatter.case.keyword` | `LowerCase`, `UpperCase`, `DefaultCase`, `KeepCase` | Case of the keywords: `DefaultCase` writes the first letter in upper case (`Entity`, `Port`), `KeepCase` keeps the case as written in the file. |
 | `vhdl-vxs.formatter.case.typename` | `KeepCase`, `UpperCase`, `LowerCase`, `DefaultCase` | Case of the standard type names (`std_logic`, `unsigned`, `integer`, ...), values like `case.keyword`. |
 | `vhdl-vxs.formatter.newline.port` / `.generic` | `None`, `NewLine`, `NoNewLine` | `NewLine` writes `port` and `(` (also of `port map`) on separate lines, `NoNewLine` and `None` keep `port (`. |
+| `vhdl-vxs.formatter.newline.aggregate` | `false`, `true` | `true` writes lists in parentheses spanning multiple lines (e.g. aggregates with comments) like `x := (` / one indented line per element / `);`, VHDL_lang continues them after the `(` without indentation. |
 | `vhdl-vxs.formatter.insertFinalNewline` | `false`, `true` | Insert a new line at the end of the file, if it is missing. |
 
 The settings use the names and values of the archived "VHDL Formatter" extension (VHDL-QQS issue #65) and format like it: If a `vhdl-vxs.formatter.*` setting isn't set, your setting `vhdl.formatter.*` with the same name is used, so the configuration of that extension can be kept. The line breaks are always made by VHDL_lang (e.g. every parameter on its own line). Example:

@@ -36,6 +36,8 @@ export interface formatterOptions {
     newLinePort: newLineOption;
     /** NewLine writes the "(" of "generic (" and "generic map (" on its own line, NoNewLine and None keep "generic (" */
     newLineGeneric: newLineOption;
+    /** Lists in parentheses spanning multiple lines (e.g. aggregates with comments): "(" ends the line, every line of the list is indented and ")" starts a line */
+    newLineAggregate: boolean;
 }
 
 /** Options that keep the output of VHDL_lang unchanged */
@@ -50,7 +52,8 @@ export const DEFAULT_FORMATTER_OPTIONS: formatterOptions = {
     keywordCase: 'LowerCase',
     typeNameCase: 'KeepCase',
     newLinePort: 'None',
-    newLineGeneric: 'None'
+    newLineGeneric: 'None',
+    newLineAggregate: false
 };
 
 /** Reserved words of VHDL-2019 (including PSL) */
@@ -76,6 +79,9 @@ const TYPE_NAMES: Set<string> = new Set<string>([
 
 /** Words that start a declaration containing ':' and ':=' */
 const DECLARATION_WORDS: Set<string> = new Set<string>(['signal', 'constant', 'variable', 'shared', 'file', 'alias', 'attribute']);
+
+/** Indentation of VHDL_lang (one level) */
+const INDENT: string = '    ';
 
 /** Compound delimiters, longer delimiters first */
 const COMPOUND_DELIMITERS: string[] = ['?/=', '?<=', '?>=', '<=', '>=', ':=', '=>', '/=', '**', '<>', '?=', '?<', '?>', '??', '<<', '>>'];
@@ -605,6 +611,98 @@ function moveParenthesisToNewLine(lines: vhdlLine[], index: number): void {
 }
 
 /**
+ * @brief Finds the outermost opening parenthesis of a line that isn't closed in the line
+ *
+ * @returns The index of the token or -1 if all parentheses of the line are closed
+ */
+function findUnclosedParenthesis(tokens: vhdlToken[]): number {
+    const open: number[] = [];
+
+    tokens.forEach((token, index) => {
+        if (token.kind !== 'delimiter') { return; }
+
+        if (token.text === '(') { open.push(index); }
+        else if (token.text === ')') { open.pop(); }
+    });
+
+    return open.length > 0 ? open[0] : -1;
+}
+
+/**
+ * @brief Writes a list in parentheses spanning multiple lines on its own lines. VHDL_lang writes aggregates (and calls) on one line,
+ * if they contain comments it continues them in the next lines without indentation, e.g. 'x := ("01", -- a' and '"10"); -- b'.
+ * Afterwards the line ends with "(", the lines of the list are indented by one level and ")" starts a line with the indentation of
+ * the first line. A comment at the end of the closing line belongs to the last element. Nested lists are formatted by the following
+ * calls (for the following lines).
+ *
+ * @param lines All lines, lines are inserted after the line
+ * @param index Index of the line that may open a list
+ */
+function breakParentheses(lines: vhdlLine[], index: number): void {
+    const line: vhdlLine = lines[index];
+    const openIndex: number = findUnclosedParenthesis(line.tokens);
+    if (openIndex < 0) { return; }
+
+    // Lists already starting in the next line (e.g. "port map (") stay unchanged
+    const first: vhdlToken[] = trimTokens(line.tokens.slice(openIndex + 1));
+    if (!first.some(token => token.kind !== 'space' && token.kind !== 'comment')) { return; }
+
+    // The closing parenthesis, nested lists of the first line may be closed in the following lines as well
+    let depth: number = 0;
+    let closeLine: number = -1;
+    let closeToken: number = -1;
+
+    for (let lineIndex = index; lineIndex < lines.length && closeLine < 0; lineIndex++) {
+        const tokens: vhdlToken[] = lines[lineIndex].tokens;
+
+        for (let tokenIndex = lineIndex === index ? openIndex : 0; tokenIndex < tokens.length; tokenIndex++) {
+            const token: vhdlToken = tokens[tokenIndex];
+            if (token.kind !== 'delimiter') { continue; }
+
+            if (token.text === '(') { depth++; }
+            else if (token.text === ')' && --depth === 0) {
+                closeLine = lineIndex;
+                closeToken = tokenIndex;
+                break;
+            }
+        }
+    }
+
+    if (closeLine < 0) { return; }
+
+    const indent: string = line.indent + INDENT;
+    const close: vhdlLine = lines[closeLine];
+    const last: vhdlToken[] = trimTokens(close.tokens.slice(0, closeToken));
+    let lastListLine: number = closeLine - 1;
+
+    if (last.some(token => token.kind !== 'space' && token.kind !== 'comment')) {
+        let rest: vhdlToken[] = trimTokens(close.tokens.slice(closeToken));
+        const comment: vhdlToken = rest[rest.length - 1];
+
+        if (comment.kind === 'comment' && comment.text.startsWith('--')) {
+            last.push(createSpace(1), comment);
+            rest = trimTokens(rest.slice(0, -1));
+        }
+
+        close.tokens = last;
+        lines.splice(closeLine + 1, 0, { indent: line.indent, tokens: rest, newline: close.newline });
+        lastListLine = closeLine;
+    }
+    else {
+        close.indent = line.indent;
+    }
+
+    // Lines indented deeper than the first line keep their additional indentation
+    for (let lineIndex = index + 1; lineIndex <= lastListLine; lineIndex++) {
+        const listLine: vhdlLine = lines[lineIndex];
+        if (!isBlankLine(listLine)) { listLine.indent = listLine.indent.length > line.indent.length ? INDENT + listLine.indent : indent; }
+    }
+
+    line.tokens = trimTokens(line.tokens.slice(0, openIndex + 1));
+    lines.splice(index + 1, 0, { indent: indent, tokens: first, newline: line.newline });
+}
+
+/**
  * @brief Applies the formatter options to source code formatted by VHDL_lang
  *
  * @param source The source code before formatting, needed to keep the case of keywords (DefaultCase)
@@ -623,6 +721,12 @@ export function applyFormatterOptions(source: string, formatted: string, options
     changeCase(tokens, TYPE_NAMES, options.typeNameCase);
 
     const lines: vhdlLine[] = splitLines(tokens);
+
+    // Before aligning, so the elements of the lists are aligned as well
+    if (options.newLineAggregate) {
+        for (let index = 0; index < lines.length; index++) { breakParentheses(lines, index); }
+    }
+
     const regions: region[] = findRegions(lines);
 
     const isAlignedRegion = (listRegion: region): boolean => (listRegion.kind === 'port' && options.alignPort)

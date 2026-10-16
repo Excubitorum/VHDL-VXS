@@ -280,3 +280,44 @@ test('inserts a final new line only if it is missing', () => {
     assert.equal(format('a;\r\nend;', { insertFinalNewline: true }), 'a;\r\nend;\r\n');
     assert.equal(format('end;', { insertFinalNewline: false }), 'end;');
 });
+
+test('writes lists in parentheses spanning multiple lines on their own lines', () => {
+    const code: string = [
+        'package p is',
+        '    constant i2c_data: rom := ("0001111000000000", -- R15 Reset Chip',
+        '    "0000100000010000", -- R4  DAC Sel',
+        '    "0000101000000000"); -- R5  DAC Mute of',
+        '    constant n: rom2 := ((1, 2), -- inner',
+        '    (3, -- x',
+        '    4));',
+        '    constant short: rom := ("01", "10");',
+        'end package;',
+        ''
+    ].join('\n');
+
+    const expected: string = [
+        'package p is',
+        '    constant i2c_data: rom := (',
+        '        "0001111000000000", -- R15 Reset Chip',
+        '        "0000100000010000", -- R4  DAC Sel',
+        '        "0000101000000000" -- R5  DAC Mute of',
+        '    );',
+        '    constant n: rom2 := (',
+        '        (1, 2), -- inner',
+        '        (',
+        '            3, -- x',
+        '            4',
+        '        )',
+        '    );',
+        '    constant short: rom := ("01", "10");',
+        'end package;',
+        ''
+    ].join('\n');
+
+    assert.equal(format(code, { newLineAggregate: true }), expected);
+    assert.equal(format(code, { newLineAggregate: false }), code);
+
+    // Lists already formatted on their own lines (e.g. port maps) stay unchanged
+    const portMap: string = 'u: entity work.x\n    port map (\n        a => b, -- c\n        c => d\n    );\n';
+    assert.equal(format(portMap, { newLineAggregate: true }), portMap);
+});

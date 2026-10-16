@@ -59,7 +59,8 @@ function getFormatterOptions(document: vscode.TextDocument): formatting.formatte
         keywordCase: getEnum('case.keyword', caseValues, defaults.keywordCase),
         typeNameCase: getEnum('case.typename', caseValues, defaults.typeNameCase),
         newLinePort: getEnum('newline.port', newLineValues, defaults.newLinePort),
-        newLineGeneric: getEnum('newline.generic', newLineValues, defaults.newLineGeneric)
+        newLineGeneric: getEnum('newline.generic', newLineValues, defaults.newLineGeneric),
+        newLineAggregate: getBoolean('newline.aggregate', defaults.newLineAggregate)
     };
 }
 
