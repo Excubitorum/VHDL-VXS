@@ -53,6 +53,18 @@ export const GITIGNORE_SECTIONS: gitignoreSection[] = [
         ]
     },
     {
+        name: 'XSim: simulation outputs',
+        description: 'Work libraries, compiled designs, waveform databases and VCD files of simulations outside of the project',
+        entries: [
+            'xsim_work/',
+            'xsim.dir/',
+            '*.wdb',
+            '*.vcd',
+            '*.pb',
+            '*.vdb'
+        ]
+    },
+    {
         name: 'Vivado: bitstreams and output files',
         description: 'Bitstreams, debug probes, checkpoints, hardware exports (remove if they should be versioned)',
         entries: [

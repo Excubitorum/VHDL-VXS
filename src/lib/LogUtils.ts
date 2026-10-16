@@ -36,3 +36,11 @@ export function logInfo(message: string, showUser: boolean = true): void {
     outputChannel.appendLine(message);
     if (showUser) { vscode.window.showInformationMessage(message); }
 }
+
+/**
+ * @brief Gets the current local time for messages, e.g. "14:03:27"
+ */
+export function getTimestamp(): string {
+    const now: Date = new Date();
+    return [now.getHours(), now.getMinutes(), now.getSeconds()].map(value => String(value).padStart(2, '0')).join(':');
+}

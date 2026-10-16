@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.5
+
+* The messages "Started compilation/analysis/test run in terminal" and "Programming FPGA" show the time they were started.
+* "Create or update .gitignore": new group "XSim: simulation outputs" (`xsim_work/`, `xsim.dir/`, `*.wdb`, `*.vcd`, `*.pb`, `*.vdb`).
+
 ## 1.1.4
 
 * Formatter: new setting `vhdl-vxs.formatter.newline.aggregate`: lists in parentheses spanning multiple lines (e.g. aggregates with comments, which VHDL_lang continues after the `(` without indentation) are written with `(` at the end of the line, one indented line per element and `)` on its own line.

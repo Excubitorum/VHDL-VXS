@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as vivado from './../lib/VivadoUtils';
 import * as xpr from './../lib/XprUtils';
 import * as pathUtils from './../lib/PathUtils';
-import { logError, logInfo } from './../lib/LogUtils';
+import { getTimestamp, logError, logInfo } from './../lib/LogUtils';
 
 /**
  * @brief Checks if a source file of the project was changed after the bitstream was generated
@@ -85,6 +85,6 @@ export function getCommand(context: vscode.ExtensionContext): vscode.Disposable 
         const command: string = vivado.getVivadoCommand(vivadoPath, vivado.getScriptPath(context, 'program.tcl'), [...scriptArgs, 'direct']);
         vivado.runInTerminal('Vivado Programmer', project.projectDir, command);
 
-        logInfo('Programming FPGA with project "' + project.name + '" in terminal!');
+        logInfo('Programming FPGA with project "' + project.name + '" in terminal at ' + getTimestamp() + '!', false);
     });
 }

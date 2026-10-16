@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as pathUtils from './PathUtils';
 import * as vivado from './VivadoUtils';
-import { logInfo } from './LogUtils';
+import { getTimestamp, logInfo } from './LogUtils';
 
 /**
  * @brief Gets the number of jobs used for vivado runs from the settings
@@ -25,7 +25,7 @@ export function compileVivadoProject(context: vscode.ExtensionContext, currentPr
 
     vivado.runInTerminal('Vivado Compilation', path.dirname(totalProjectPath), scriptCmd);
 
-    logInfo('Started compilation in terminal!');
+    logInfo('Started compilation in terminal at ' + getTimestamp() + '!', false);
 }
 
 /**
@@ -41,5 +41,5 @@ export function analyseVivadoProject(context: vscode.ExtensionContext, currentPr
 
     vivado.runInTerminal('Vivado Compilation', path.dirname(totalProjectPath), scriptCmd);
 
-    logInfo('Started analysis and elaboration in terminal!');
+    logInfo('Started analysis and elaboration in terminal at ' + getTimestamp() + '!', false);
 }
