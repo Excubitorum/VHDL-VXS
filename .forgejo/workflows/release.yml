@@ -1,0 +1,57 @@
+name: Release
+
+# Builds the extension (.vsix) and publishes it as a release, when a version tag (e.g. 1.1.4) is pushed. The tag must be the
+# version of package.json, the release notes are the section of the version in CHANGELOG.md.
+
+on:
+  push:
+    tags:
+      - "*.*.*"
+  workflow_dispatch: {}
+
+jobs:
+  release:
+    runs-on: docker
+    container:
+      image: node:22-bookworm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check version
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "${{ forgejo.event_name }}" = "push" ] && [ "${{ forgejo.ref_name }}" != "$VERSION" ]; then
+            echo "::error::Tag ${{ forgejo.ref_name }} doesn't match the version $VERSION of package.json"
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: npm test
+
+      - name: Package
+        run: npm run package
+
+      - name: Publish release
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}
+        run: |
+          VSIX="vhdl-vxs-${VERSION}.vsix"
+
+          # Release notes: the lines between "## <version>" and the next "## " in CHANGELOG.md
+          awk -v version="## ${VERSION}" '$0 == version { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > notes.md
+
+          # An existing release of the tag (e.g. a run started again) is replaced
+          ID="$(curl -sf -H "Authorization: token ${TOKEN}" "${API}/releases/tags/${VERSION}" | node -p "JSON.parse(require('fs').readFileSync(0)).id" || true)"
+          if [ -n "$ID" ]; then curl -sf -X DELETE -H "Authorization: token ${TOKEN}" "${API}/releases/${ID}"; fi
+
+          BODY="$(node -e "console.log(JSON.stringify({ tag_name: process.argv[1], target_commitish: process.argv[2], name: process.argv[1], body: require('fs').readFileSync('notes.md', 'utf8').trim() }))" "$VERSION" "${{ forgejo.sha }}")"
+          ID="$(curl -sf -X POST -H "Authorization: token ${TOKEN}" -H "Content-Type: application/json" -d "$BODY" "${API}/releases" | node -p "JSON.parse(require('fs').readFileSync(0)).id")"
+
+          curl -sf -X POST -H "Authorization: token ${TOKEN}" -F "attachment=@${VSIX}" "${API}/releases/${ID}/assets?name=${VSIX}" > /dev/null
+          echo "Published ${VSIX} as release ${VERSION}"
