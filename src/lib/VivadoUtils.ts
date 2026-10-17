@@ -5,6 +5,7 @@ import * as cp from 'child_process';
 import * as pathUtils from './PathUtils';
 import * as xpr from './XprUtils';
 import * as entityUtils from './EntityUtils';
+import * as messageUtils from './MessageUtils';
 import { outputChannel } from '../extension';
 import { logError, logWarning } from './LogUtils';
 
@@ -185,11 +186,13 @@ export function quoteArgument(argument: string): string {
  * @param scriptPath Path to the tcl script
  * @param args Arguments passed to the script
  * @param mode Mode of vivado (batch or gui)
+ * @param messageFiles Files vivado writes the log and the messages to (shown in the messages view), no log is written if undefined
  *
  * @returns The command as a string
  */
-export function getVivadoCommand(binPath: string, scriptPath: string, args: string[], mode: 'batch' | 'gui' = 'batch'): string {
-    let command: string = quoteArgument(getVivadoExecutable(binPath)) + ' -mode ' + mode + ' -nojournal -nolog -notrace -source ' + quoteArgument(pathUtils.toTclPath(scriptPath));
+export function getVivadoCommand(binPath: string, scriptPath: string, args: string[], mode: 'batch' | 'gui' = 'batch', messageFiles: messageUtils.sessionFiles | undefined = undefined): string {
+    const logOptions: string = messageFiles === undefined ? ' -nolog' : ' -log ' + quoteArgument(pathUtils.toTclPath(messageFiles.log)) + ' -messageDb ' + quoteArgument(pathUtils.toTclPath(messageFiles.messageDb));
+    let command: string = quoteArgument(getVivadoExecutable(binPath)) + ' -mode ' + mode + ' -nojournal' + logOptions + ' -notrace -source ' + quoteArgument(pathUtils.toTclPath(scriptPath));
 
     if (args.length > 0) {
         command += ' -tclargs ' + args.map(quoteArgument).join(' ');
@@ -743,7 +746,7 @@ export function getDebugProbesPath(bitstreamPath: string): string | null {
 /**
  * @brief Converts a path to the format displayed to the user (relative to the workspace if possible)
  */
-function getDisplayPath(filePath: string): string {
+export function getDisplayPath(filePath: string): string {
     const workspacePath: string | null = pathUtils.getWorkspacePath();
 
     if (workspacePath !== null) {

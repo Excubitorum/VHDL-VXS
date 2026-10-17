@@ -1,10 +1,14 @@
 name: Release
 
-# Builds the extension (.vsix) and publishes it as a release, when a version tag (e.g. 1.1.4) is pushed. The tag must be the
-# version of package.json, the release notes are the section of the version in CHANGELOG.md.
+# Builds the extension (.vsix) and publishes it as a release, when a version tag (e.g. 1.1.4) is pushed or when a commit with
+# a new version in package.json is pushed to master (the tag is created by the release). The tag must be the version of
+# package.json, the release notes are the section of the version in CHANGELOG.md. The installed extensions update themselves
+# from the latest release (setting vhdl-vxs.autoUpdate).
 
 on:
   push:
+    branches:
+      - master
     tags:
       - "*.*.*"
   workflow_dispatch: {}
@@ -22,21 +26,34 @@ jobs:
         run: npm ci
 
       - name: Check version
+        env:
+          API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}
         run: |
           VERSION="$(node -p "require('./package.json').version")"
-          if [ "${{ forgejo.event_name }}" = "push" ] && [ "${{ forgejo.ref_name }}" != "$VERSION" ]; then
+          if [ "${{ forgejo.ref_type }}" = "tag" ] && [ "${{ forgejo.ref_name }}" != "$VERSION" ]; then
             echo "::error::Tag ${{ forgejo.ref_name }} doesn't match the version $VERSION of package.json"
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
+          # A push to the branch only publishes versions without a release
+          SKIP=false
+          if [ "${{ forgejo.ref_type }}" = "branch" ] && curl -sf "${API}/releases/tags/${VERSION}" > /dev/null; then
+            echo "Version ${VERSION} is already released, nothing to publish"
+            SKIP=true
+          fi
+          echo "SKIP=$SKIP" >> "$GITHUB_ENV"
+
       - name: Test
+        if: env.SKIP != 'true'
         run: npm test
 
       - name: Package
+        if: env.SKIP != 'true'
         run: npm run package
 
       - name: Publish release
+        if: env.SKIP != 'true'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}

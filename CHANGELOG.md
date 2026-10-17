@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+* New view "Messages" in the Vivado Project Explorer (below "Project Properties"), built like the messages window of the Vivado GUI: the messages of the Vivado commands, the elaborated design (analysis), the synthesis (including out-of-context runs of IPs), every step of the implementation and the XSim simulation. Filters for the severities with the number of messages and "Show All", search, collapse/expand all, grouping of messages with the same ID ("2 more like this"), links to the files and lines of the messages, "Open Log" of a run or step and "Discard" for the messages of the Vivado commands. The view is updated while Vivado runs, the number of errors is shown on the icon of the Vivado Project Explorer.
+* The messages are read from the message databases written by Vivado (`*.pb`, also read by the Vivado GUI). Compilation and analysis write the messages and the log of their Vivado session to `<project>.cache/vhdl_vxs` (`-messageDb`, `-log`), "Clean vivado output folder" deletes them.
+* Updates: the extension installs new releases from the repository by itself (when VS Code starts, then offers to reload the window). New setting `vhdl-vxs.autoUpdate` (`install`, `notify`, `off`) and new command "VHDL-VXS: Check for updates".
+* Release workflow: a push to `master` with a new version in `package.json` publishes the release (and creates the tag), pushing the tag is no longer necessary.
+
 ## 1.1.5
 
 * The messages "Started compilation/analysis/test run in terminal" and "Programming FPGA" show the time they were started.

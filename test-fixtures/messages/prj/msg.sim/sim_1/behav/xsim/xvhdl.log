@@ -1,0 +1,5 @@
+INFO: [VRFC 10-163] Analyzing VHDL file "C:/work/demo/sim/broken_tb.vhd" into library work
+INFO: [VRFC 10-3107] analyzing entity 'broken_tb'
+ERROR: [VRFC 10-2989] 'b' is not declared [C:/work/demo/sim/broken_tb.vhd:10]
+ERROR: [VRFC 10-4982] syntax error near 'end' [C:/work/demo/sim/broken_tb.vhd:15]
+INFO: [VRFC 10-8704] VHDL file 'C:/work/demo/sim/broken_tb.vhd' is ignored due to errors

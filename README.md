@@ -37,6 +37,7 @@ VHDL-VXS is a port of [VHDL-QQS](https://github.com/BakxY/VHDL-QQS) by BakxY fro
 * **Analysis and Elaboration:** Check your design quickly with the RTL elaboration of Vivado.
 * **Programming:** Program the connected FPGA directly from VS Code, or open the Vivado Hardware Manager with the bitstream already selected.
 * **RTL Viewer:** Open the schematic of the elaborated design in Vivado.
+* **Messages:** The messages of Vivado (elaboration, synthesis, every step of the implementation, simulation) in the Vivado Project Explorer, grouped and filtered like in the messages window of the Vivado GUI, with links to the files and lines of the messages.
 * **XSim Simulation:** Run your testbenches with the Vivado simulator. Vivado is only started if the project changed, otherwise the changed files are compiled incrementally and the simulation starts within seconds. Failed assertions (`severity error`/`failure`) are summarized at the end. Every simulation writes a VCD file, which can be opened with waveform viewers like GTKWave or Surfer.
 * **Project Configuration within VS Code:** Change the top level entity, the device (family and part), the board and the VHDL/Verilog version of your project.
 * **Manage Project Files:** Add and remove files from the explorer, the editor or the Vivado Project Explorer. Constraints (`.xdc`) are added to the constraint set and testbenches to the simulation set automatically, other simulation files can be added to the simulation set explicitly.
@@ -52,6 +53,13 @@ This extension requires VS Code and AMD Vivado (the free Vivado ML Standard edit
 ### Install the packaged extension
 1. Build the package (see below) or use an existing `vhdl-vxs-<version>.vsix`.
 2. Run `code --install-extension vhdl-vxs-<version>.vsix` or use "Extensions: Install from VSIX..." in the command palette.
+
+The `.vsix` of every version is attached to the [releases](https://git.wend.pro/excubitor/VHDL_VXS/releases) of the repository.
+
+### Updates
+The extension updates itself from the releases: when VS Code starts it checks for a newer release, downloads its `.vsix`, installs it and offers to reload the window. The setting `vhdl-vxs.autoUpdate` can be set to `notify` (ask before installing) or `off`, "VHDL-VXS: Check for updates" checks immediately.
+
+A release is published by the Forgejo workflow `.forgejo/workflows/release.yml` when a commit with a new `version` in `package.json` is pushed to `master` (or when the version is pushed as a tag). The release notes are the section of the version in `CHANGELOG.md`.
 
 ### Build the extension from source
 1. Prerequisites: Node.js and npm.
@@ -128,7 +136,7 @@ lib.files = [
 | `vhdl-qqs.quartusBinPath` | `vhdl-vxs.vivadoBinPath` |
 | `vhdl-qqs.questaFeatureFlag`, `vhdl-qqs.questaBinPath` | `vhdl-vxs.xsimFeatureFlag` (XSim is part of Vivado, no separate path needed) |
 | All status bar buttons are always shown (also without project, see VHDL-QQS issue #60) | No buttons in workspaces without Vivado project, only the project selection until a project is selected |
-| - | New: `vhdl-vxs.xsimRunTime`, `vhdl-vxs.programmerMode`, `vhdl-vxs.vivadoJobs`, commands "Open active project in Vivado", "Add File to Simulation Sources" and "Create or update .gitignore", VCD file of every simulation |
+| - | New: `vhdl-vxs.xsimRunTime`, `vhdl-vxs.programmerMode`, `vhdl-vxs.vivadoJobs`, commands "Open active project in Vivado", "Add File to Simulation Sources" and "Create or update .gitignore", VCD file of every simulation, "Messages" view |
 
 In Vivado the VHDL standard is set per file. The property "VHDL Version" shows the standard of all VHDL files of the project and changes it for all files. New files added by the extension get the standard of the existing files.
 
@@ -138,6 +146,7 @@ In Vivado the VHDL standard is set per file. The property "VHDL Version" shows t
 * **Modifying the project** (add/remove files, top level, part, board, file types) is done by Vivado itself in batch mode (`res/project.tcl`), so the project file is always written correctly. Starting Vivado takes about 10 seconds, a progress notification is shown meanwhile.
 * **Compilation, analysis and programming** run in the terminal ("Vivado Compilation", "Vivado Programmer"), just like in VHDL-QQS.
 * **Simulation:** Vivado generates the simulation scripts of the project once (`launch_simulation -scripts_only`). The extension then runs the compile, elaborate and simulate steps directly in the terminal ("XSim Tests"). Vivado is only started again if the project file or the selected testbench changed. XSim writes all signals of the design to a VCD file (`open_vcd`, `log_vcd`, `close_vcd` around the simulation).
+* **Messages:** Vivado writes the messages of every run step into a message database (e.g. `<project>.runs/synth_1/vivado.pb` or `<project>.runs/impl_1/route_design.pb`), which is also read by the messages window of the Vivado GUI. The "Messages" view reads these databases (and the simulation log), so it shows the same messages as Vivado and is updated while Vivado runs. Compilation and analysis write the messages and the log of their Vivado session to `<project>.cache/vhdl_vxs` (options `-messageDb` and `-log`).
 
 ## Usage
 
@@ -182,15 +191,15 @@ Use "VHDL-VXS: Create or update .gitignore for vivado projects" to ignore the fi
 
 #### 2.1 Compiling a Vivado Project
 
-Use "VHDL-VXS: Compile vivado project" or the compile button (play icon). Synthesis, implementation and bitstream generation run in the terminal "Vivado Compilation" and the log of the runs is shown live. If the design is already up-to-date, nothing is compiled; clean the project to force a new compilation.
+Use "VHDL-VXS: Compile vivado project" or the compile button (play icon). Synthesis, implementation and bitstream generation run in the terminal "Vivado Compilation" and the log of the runs is shown live. The messages of the runs are shown in the "Messages" view (see 6.4). If the design is already up-to-date, nothing is compiled; clean the project to force a new compilation.
 
 #### 2.2 Analyse and Elaborate a Vivado Project
 
-Use "VHDL-VXS: Analyse and elaborate vivado project" or the analysis button (check icon). The RTL elaboration of Vivado checks your design for errors, which is much faster than a complete compilation.
+Use "VHDL-VXS: Analyse and elaborate vivado project" or the analysis button (check icon). The RTL elaboration of Vivado checks your design for errors, which is much faster than a complete compilation. The errors and warnings are listed in the "Messages" view under "Elaborated Design" with links to the lines of your source files.
 
 #### 2.3 Cleaning Compile Files
 
-Use "VHDL-VXS: Clean vivado output folder" or the clean button (trash icon). The run, cache and simulation folders as well as the Vivado logs of the project are deleted.
+Use "VHDL-VXS: Clean vivado output folder" or the clean button (trash icon). The run, cache and simulation folders as well as the Vivado logs of the project are deleted, so the "Messages" view is empty afterwards.
 
 #### 2.4 Programming the FPGA
 
@@ -227,7 +236,7 @@ The testbench is saved next to the entity file as `<entity>_tb.vhd`. You can ope
 * **Step 1: Select Testbench:** Ensure that a testbench is selected (see 1.2).
 * **Step 2: Run Tests:** Use "VHDL-VXS: Run XSim Tests" or the run tests button (beaker icon).
 
-The simulation runs in the terminal "XSim Tests". The first run (and every run after the project changed) prepares the simulation with Vivado, which takes a few seconds. Afterwards only changed files are compiled again. Messages of `report` and `assert` statements are shown in the terminal; if errors or failures were reported, they are listed again at the end.
+The simulation runs in the terminal "XSim Tests". The first run (and every run after the project changed) prepares the simulation with Vivado, which takes a few seconds. Afterwards only changed files are compiled again. Messages of `report` and `assert` statements are shown in the terminal; if errors or failures were reported, they are listed again at the end. The errors of the compilation of the simulation sources and the messages of `report` and `assert` statements are also listed in the "Messages" view under "Simulation".
 
 Every simulation writes the waveform of all signals to the VCD file `<project>.sim/<testbench>.vcd`, next to the folder of the simulation set (`sim_1`). The path is shown at the end of the simulation, open the file with a waveform viewer like [GTKWave](https://gtkwave.sourceforge.net/) or [Surfer](https://surfer-project.org/). The folder `<project>.sim` is generated by Vivado, so "Clean vivado output folder" deletes the VCD file as well. Signals of types that can't be stored in VCD files (e.g. `integer`, `boolean`, enumerations or records) are skipped. If the VCD file of the last run is still opened by a program that locks it, a warning is shown and the simulation runs without writing a new VCD file.
 
@@ -265,8 +274,30 @@ In workspaces containing a Vivado project only the project selection (1) is show
 2. **Remove File Button:** Opens a selection to remove a file from the project.
 3. **Refresh Files Button:** Refreshes the views.
 4. **Project Properties:** Family, device, board, VHDL and Verilog version of the project. Click on a property to change it.
+5. **Messages:** The messages of Vivado, see 6.4.
 
-#### 6.4 Command Palette
+#### 6.4 Messages View
+
+The third part of the Vivado Project Explorer shows the messages of Vivado like the messages window of the Vivado GUI, grouped like in Vivado:
+
+* **Vivado Commands:** Messages of the Vivado session of the last compilation (opening the project, starting the runs).
+* **Elaborated Design:** Messages of the last analysis and elaboration, e.g. syntax errors.
+* **Synthesis:** Messages of the active synthesis run and of the out-of-context runs of IPs ("Out-of-Context Module Runs").
+* **Implementation:** Messages of every step of the active implementation run ("Design Initialization", "Opt Design", "Place Design", "Route Design", "Write Bitstream", ...).
+* **Simulation:** Messages of the last XSim run: compilation of the simulation sources, elaboration and the messages of `report` and `assert` statements (only if `vhdl-vxs.xsimFeatureFlag` is enabled).
+
+Every group shows the number of its messages of each severity, groups containing errors are expanded. The view is updated while Vivado runs, the number of errors is shown on the icon of the Vivado Project Explorer. The toolbar contains, from left to right:
+
+1. **Search:** Shows only the messages containing the search text (ID, text or file).
+2. **Collapse All / Expand All**
+3. **Group Messages by ID:** Messages with the same ID are shown once with the number of the other messages ("2 more like this"), like in Vivado.
+4. **Open Log:** Opens the log of the selected run or step, the steps of the implementation are shown at their start.
+5. **Discard:** Deletes the messages of the Vivado commands and of the elaborated design. The messages of the runs are kept, they are deleted by "Clean vivado output folder".
+6. **Severity filters:** Error, Critical Warning, Warning, Info and Status with the number of messages, "Show All" selects all severities. Status messages show the progress of Vivado and are hidden by default.
+
+Click on the file of a message (e.g. `[src/top.vhd:12]`) or double-click a message to open the file at the line of the message. Right-click a message to copy it in the format of the Vivado log or to open its log. Long messages are shortened, hover over a message to see it completely or drag the view into the panel at the bottom.
+
+#### 6.5 Command Palette
 
 All commands are available in the command palette (Ctrl+Shift+P). Type "VHDL-VXS" to see all commands.
 

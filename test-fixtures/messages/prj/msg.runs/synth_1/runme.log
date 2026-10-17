@@ -1,0 +1,26 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 13-oct-2027.
+Command: synth_design -top top -part xc7s50csga324-1
+INFO: [Common 17-349] Got license for feature 'Vivado_Synthesis' and/or device 'xc7s50'
+INFO: [Device 21-403] Loading part xc7s50csga324-1
+INFO: [Designutils 20-5008] Incremental synthesis strategy default
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 2 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 4020
+INFO: [Synth 8-638] synthesizing module 'top' [C:/work/demo/user/src/top.vhd:12]
+INFO: [Synth 8-256] done synthesizing module 'top' (0#1) [C:/work/demo/user/src/top.vhd:12]
+WARNING: [Synth 8-3848] Net undriven in module/entity top does not have driver. [C:/work/demo/user/src/top.vhd:13]
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Project 1-236] Implementation specific constraints were found while reading constraint file [C:/work/demo/user/data/imports/Arty/Arty-S7-50-Master.xdc]. These constraints will be ignored for synthesis but will be used in implementation. Impacted constraints are listed in the file [.Xil/top_propImpl.xdc].
+WARNING: [Vivado 12-584] No ports matched 'nonexistent'. [C:/work/demo/user/data/arty_s7.xdc:11]
+CRITICAL WARNING: [Common 17-55] 'set_property' expects at least one object. [C:/work/demo/user/data/arty_s7.xdc:11]
+INFO: [Project 1-236] Implementation specific constraints were found while reading constraint file [C:/work/demo/user/data/arty_s7.xdc]. These constraints will be ignored for synthesis but will be used in implementation. Impacted constraints are listed in the file [.Xil/top_propImpl.xdc].
+INFO: [Project 1-111] Unisim Transformation Summary:
+INFO: [Project 1-571] Translating synthesized netlist
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+INFO: [Project 1-111] Unisim Transformation Summary:
+INFO: [Common 17-83] Releasing license: Vivado_Synthesis
+INFO: [runtcl-6] Synthesis results are not added to the cache due to CRITICAL_WARNING
+INFO: [Common 17-1381] The checkpoint 'C:/work/demo/prj/msg.runs/synth_1/top.dcp' has been generated.
+INFO: [Vivado 12-24828] Executing command : report_utilization -file top_utilization_synth.rpt -pb top_utilization_synth.pb
+INFO: [Common 17-206] Exiting Vivado at Sat Oct 17 14:31:26 2026...

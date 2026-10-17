@@ -7,7 +7,7 @@ import * as vivado from './../lib/VivadoUtils';
 import * as pathUtils from './../lib/PathUtils';
 import { logInfo, logWarning } from './../lib/LogUtils';
 
-import { outputChannel } from '../extension';
+import { outputChannel, vivadoMessagesView } from '../extension';
 
 // Log and journal files written by vivado into the project folder
 const GENERATED_FILES_FORMAT: RegExp = /^((vivado|webtalk)(_\d+)?(\.backup)?\.(jou|log)|vivado_pid\d+\.(str|zip)|hs_err_pid\d+\.log)$/i;
@@ -51,6 +51,9 @@ export function getCommand(context: vscode.ExtensionContext): vscode.Disposable 
                 outputChannel.appendLine('Unable to delete "' + target + '": ' + String(err));
             }
         }
+
+        // The messages of the runs and the vivado commands were deleted with the output folders
+        vivadoMessagesView.refresh();
 
         if (failedDeletions > 0) {
             logWarning('Unable to delete some project output files! Is the project opened in vivado or is a compilation or simulation running?');

@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as pathUtils from './PathUtils';
 import * as vivado from './VivadoUtils';
-import { getTimestamp, logInfo } from './LogUtils';
+import * as messageUtils from './MessageUtils';
+import { getTimestamp, logInfo, logWarning } from './LogUtils';
 
 /**
  * @brief Gets the number of jobs used for vivado runs from the settings
@@ -10,6 +11,21 @@ import { getTimestamp, logInfo } from './LogUtils';
 function getJobs(): number {
     const jobs: number = vscode.workspace.getConfiguration('vhdl-vxs').get<number>('vivadoJobs') ?? 4;
     return Math.max(1, Math.floor(jobs));
+}
+
+/**
+ * @brief Prepares the files vivado writes the messages of a session to (shown in the messages view)
+ *
+ * @returns The files or undefined if the folder of the files can't be created, vivado is started without them
+ */
+function getMessageFiles(projectFile: string, session: messageUtils.vivadoSession): messageUtils.sessionFiles | undefined {
+    try {
+        return messageUtils.prepareSessionFiles(projectFile, session);
+    }
+    catch (err) {
+        logWarning('Unable to create the folder for the messages of vivado! ' + String(err), false);
+        return undefined;
+    }
 }
 
 /**
@@ -21,7 +37,8 @@ function getJobs(): number {
  */
 export function compileVivadoProject(context: vscode.ExtensionContext, currentProjectPath: string, vivadoBinPath: string): void {
     const totalProjectPath: string = pathUtils.getAbsolutePath(currentProjectPath);
-    const scriptCmd: string = vivado.getVivadoCommand(vivadoBinPath, vivado.getScriptPath(context, 'compile.tcl'), [pathUtils.toTclPath(totalProjectPath), String(getJobs())]);
+    const messageFiles: messageUtils.sessionFiles | undefined = getMessageFiles(totalProjectPath, 'compile');
+    const scriptCmd: string = vivado.getVivadoCommand(vivadoBinPath, vivado.getScriptPath(context, 'compile.tcl'), [pathUtils.toTclPath(totalProjectPath), String(getJobs())], 'batch', messageFiles);
 
     vivado.runInTerminal('Vivado Compilation', path.dirname(totalProjectPath), scriptCmd);
 
@@ -37,7 +54,8 @@ export function compileVivadoProject(context: vscode.ExtensionContext, currentPr
  */
 export function analyseVivadoProject(context: vscode.ExtensionContext, currentProjectPath: string, vivadoBinPath: string): void {
     const totalProjectPath: string = pathUtils.getAbsolutePath(currentProjectPath);
-    const scriptCmd: string = vivado.getVivadoCommand(vivadoBinPath, vivado.getScriptPath(context, 'analysis.tcl'), [pathUtils.toTclPath(totalProjectPath)]);
+    const messageFiles: messageUtils.sessionFiles | undefined = getMessageFiles(totalProjectPath, 'analysis');
+    const scriptCmd: string = vivado.getVivadoCommand(vivadoBinPath, vivado.getScriptPath(context, 'analysis.tcl'), [pathUtils.toTclPath(totalProjectPath)], 'batch', messageFiles);
 
     vivado.runInTerminal('Vivado Compilation', path.dirname(totalProjectPath), scriptCmd);
 

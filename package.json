@@ -3,7 +3,7 @@
     "displayName": "VHDL Vivado XSim Simulation",
     "publisher": "local",
     "description": "VS Code extension to compile, program and simulate AMD Vivado projects and to generate testbenches for vhdl entities. Vivado port of VHDL-QQS.",
-    "version": "1.1.5",
+    "version": "1.2.0",
     "license": "GPL-3.0-only",
     "engines": {
         "vscode": "^1.97.0"
@@ -54,6 +54,12 @@
                     "id": "vivadoProjectProperties",
                     "name": "Project Properties",
                     "icon": "$(settings)"
+                },
+                {
+                    "type": "webview",
+                    "id": "vivadoMessages",
+                    "name": "Messages",
+                    "icon": "$(output)"
                 }
             ]
         },
@@ -165,6 +171,23 @@
             {
                 "command": "vhdl-vxs.genDebugDevInfo",
                 "title": "VHDL-VXS: Collect debug information for bug reports"
+            },
+            {
+                "command": "vhdl-vxs.checkForUpdate",
+                "title": "VHDL-VXS: Check for updates"
+            },
+            {
+                "command": "vhdl-vxs.refreshMessages",
+                "title": "VHDL-VXS: Refresh messages",
+                "icon": "$(refresh)"
+            },
+            {
+                "command": "vhdl-vxs.copyMessage",
+                "title": "Copy"
+            },
+            {
+                "command": "vhdl-vxs.openMessageLog",
+                "title": "Open Log"
             }
         ],
         "menus": {
@@ -179,6 +202,14 @@
                 },
                 {
                     "command": "vhdl-vxs.removeFileFromProjectContext",
+                    "when": "false"
+                },
+                {
+                    "command": "vhdl-vxs.copyMessage",
+                    "when": "false"
+                },
+                {
+                    "command": "vhdl-vxs.openMessageLog",
                     "when": "false"
                 }
             ],
@@ -224,6 +255,23 @@
                     "command": "vhdl-vxs.refreshSourceFiles",
                     "when": "view == vivadoProjectSourceFiles",
                     "group": "navigation@3"
+                },
+                {
+                    "command": "vhdl-vxs.refreshMessages",
+                    "when": "view == vivadoMessages",
+                    "group": "navigation@1"
+                }
+            ],
+            "webview/context": [
+                {
+                    "command": "vhdl-vxs.copyMessage",
+                    "when": "webviewId == vivadoMessages && webviewSection == messageRow",
+                    "group": "1_copy@1"
+                },
+                {
+                    "command": "vhdl-vxs.openMessageLog",
+                    "when": "webviewId == vivadoMessages && webviewSection == messageRow && vxsHasLog",
+                    "group": "2_log@1"
                 }
             ]
         },
@@ -268,6 +316,21 @@
                     "default": 4,
                     "minimum": 1,
                     "description": "Number of parallel jobs used by vivado runs during compilation"
+                },
+                "vhdl-vxs.autoUpdate": {
+                    "type": "string",
+                    "default": "install",
+                    "enum": [
+                        "install",
+                        "notify",
+                        "off"
+                    ],
+                    "enumDescriptions": [
+                        "Install new releases automatically when VS Code starts and offer to reload the window",
+                        "Show a notification with a button to install a new release",
+                        "Don't check for new releases (\"VHDL-VXS: Check for updates\" still works)"
+                    ],
+                    "markdownDescription": "Updates of the extension from the [releases](https://git.wend.pro/excubitor/VHDL_VXS/releases) of the repository"
                 },
                 "vhdl-vxs.stutterModeFeatureFlag": {
                     "type": "boolean",

@@ -6,6 +6,8 @@ import * as statusBarCreator from './lib/StatusBarUtils';
 import * as stutterModeUtils from './lib/StutterModeUtils';
 import * as pathUtils from './lib/PathUtils';
 import * as xpr from './lib/XprUtils';
+import * as messagesView from './lib/MessagesView';
+import * as updateUtils from './lib/UpdateUtils';
 
 // Import command creators
 import * as manualActivateExtension from './commands/manualActivateExtension';
@@ -34,6 +36,10 @@ import * as runXsimTest from './commands/runXsimTest';
 import * as changeVivadoProjectProperty from './commands/changeVivadoProjectProperty';
 import * as createGitignore from './commands/createGitignore';
 import * as genDebugDevInfo from './commands/genDebugDevInfo';
+import * as refreshMessages from './commands/refreshMessages';
+import * as copyMessage from './commands/copyMessage';
+import * as openMessageLog from './commands/openMessageLog';
+import * as checkForUpdate from './commands/checkForUpdate';
 
 // Import code formatters
 import * as vhdl from './formatter/vhdl';
@@ -42,6 +48,7 @@ import * as vhdl from './formatter/vhdl';
 export let outputChannel: vscode.OutputChannel;
 export let vivadoProjectFilesView: vivado.VivadoProjectFileTreeDataProvider;
 export let vivadoProjectPropertiesView: vivado.VivadoProjectPropertiesTreeDataProvider;
+export let vivadoMessagesView: messagesView.VivadoMessagesViewProvider;
 export let currentXsimTestbenchDisplay: vscode.StatusBarItem;
 export let runXsimTestsButton: vscode.StatusBarItem;
 export let currentVivadoProjectDisplay: vscode.StatusBarItem;
@@ -61,6 +68,7 @@ export function refreshProjectData(context: vscode.ExtensionContext): void {
 
     vivadoProjectFilesView.updateData(context, activeProject);
     vivadoProjectPropertiesView.updateData(context, activeProject);
+    vivadoMessagesView.updateProject(activeProject);
     statusBarCreator.updateTopLevelDisplay(context, currentTopLevelDisplay);
 
     // All buttons except the project selection are only shown if a project is selected
@@ -119,6 +127,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     context.subscriptions.push(changeVivadoProjectProperty.getCommand(context));
     context.subscriptions.push(createGitignore.getCommand(context));
     context.subscriptions.push(genDebugDevInfo.getCommand(context));
+    context.subscriptions.push(refreshMessages.getCommand());
+    context.subscriptions.push(copyMessage.getCommand());
+    context.subscriptions.push(openMessageLog.getCommand());
+    context.subscriptions.push(checkForUpdate.getCommand(context));
 
     // Create status bar item to display the active vivado project
     currentVivadoProjectDisplay = statusBarCreator.createActiveVivadoProject(context);
@@ -149,6 +161,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     context.subscriptions.push(vscode.workspace.onDidChangeConfiguration(async event => {
         if (event.affectsConfiguration('vhdl-vxs.xsimFeatureFlag')) {
             statusBarCreator.updateStatusBarVisibility();
+            vivadoMessagesView.refresh();
         }
 
         if (event.affectsConfiguration('vhdl-vxs.programmerMode')) {
@@ -172,6 +185,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     // Create and add vivado properties view to custom activity bar item
     vivadoProjectPropertiesView = new vivado.VivadoProjectPropertiesTreeDataProvider();
     context.subscriptions.push(vscode.window.createTreeView('vivadoProjectProperties', { treeDataProvider: vivadoProjectPropertiesView }));
+
+    // Create and add vivado messages view to custom activity bar item
+    vivadoMessagesView = new messagesView.VivadoMessagesViewProvider(context);
+    context.subscriptions.push(vivadoMessagesView);
+    context.subscriptions.push(vscode.window.registerWebviewViewProvider(messagesView.VivadoMessagesViewProvider.viewType, vivadoMessagesView));
 
     // Update views if the project file is changed (e.g. by vivado)
     let refreshTimer: NodeJS.Timeout | undefined = undefined;
@@ -210,6 +228,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (vscode.workspace.getConfiguration('vhdl-vxs').get('stutterModeFeatureFlag')) {
         context.subscriptions.push(stutterModeUtils.setupStutterMode());
     }
+
+    // Install new releases of the extension (setting vhdl-vxs.autoUpdate)
+    updateUtils.setupAutoUpdate(context);
 }
 
 export function deactivate(): void {

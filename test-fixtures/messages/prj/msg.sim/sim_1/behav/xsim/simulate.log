@@ -1,0 +1,10 @@
+source xsim.dir/tb_top_behav/xsim_script.tcl
+# xsim {tb_top_behav} -autoloadwcfg -tclbatch {C:/work/demo/prj/msg.sim/sim_1/behav/xsim/vhdl_vxs_run.tcl}
+Time resolution is 1 ps
+Error: Fehler bei 1010
+Time: 20 ns  Iteration: 0  Process: /tb_top/stim  File: C:/work/demo/user/sim/tb_top.vhd
+Note: Simulation fertig
+Time: 30 ns  Iteration: 0  Process: /tb_top/stim  File: C:/work/demo/user/sim/tb_top.vhd
+INFO: [VHDL-VXS] VCD file written: C:\work\demo\prj\msg.sim\tb_top.vcd
+## quit
+INFO: [Common 17-206] Exiting xsim at Sat Oct 17 14:53:59 2026...

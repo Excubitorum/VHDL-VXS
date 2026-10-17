@@ -55,6 +55,8 @@ export interface vivadoRun {
     isCurrent: boolean;
     /** Name of the parent synthesis run, only set for implementation runs */
     synthRun: string | undefined;
+    /** Name of the file set synthesized by the run, only set for synthesis runs (an IP for out-of-context runs) */
+    srcSet: string | undefined;
 }
 
 export interface vivadoProject {
@@ -284,7 +286,8 @@ export function parseProject(projectFile: string, content: string): vivadoProjec
             part: getAttribute(runNode, 'Part') ?? '',
             directory: resolveProjectPath(runDir, projectDir, projectName),
             isCurrent: getAttribute(runNode, 'State') === 'current',
-            synthRun: getAttribute(runNode, 'SynthRun')
+            synthRun: getAttribute(runNode, 'SynthRun'),
+            srcSet: getAttribute(runNode, 'SrcSet')
         });
     }
 

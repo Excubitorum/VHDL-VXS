@@ -1,0 +1,14 @@
+INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 13-oct-2027.
+INFO: [filemgmt 56-3] Default IP Output Path : Could not find the directory 'C:/work/demo/prj/msg.gen/sources_1'.
+Command: synth_design -rtl -rtl_skip_mlo -name rtl_1
+INFO: [Device 21-403] Loading part xc7s50csga324-1
+INFO: [Designutils 20-5008] Incremental synthesis strategy default
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 2 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 26664
+ERROR: [Synth 8-36] 'nosuchsignal' is not declared [C:/work/demo/user/src/top.vhd:13]
+ERROR: [Synth 8-944] 0 definitions of operator "and" match here [C:/work/demo/user/src/top.vhd:13]
+INFO: [Synth 8-11252] unit 'rtl' is ignored due to previous errors [C:/work/demo/user/src/top.vhd:14]
+INFO: [Synth 8-10443] VHDL file 'C:/work/demo/user/src/top.vhd' is ignored due to errors
+ERROR: [Synth 8-12189] Failed to read vhdl 'C:/work/demo/user/src/top.vhd'
+INFO: [Common 17-206] Exiting Vivado at Sat Oct 17 14:39:57 2026...

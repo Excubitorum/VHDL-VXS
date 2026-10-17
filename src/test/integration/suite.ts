@@ -3,6 +3,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as xpr from '../../lib/XprUtils';
+import * as messageUtils from '../../lib/MessageUtils';
 
 /*
  * Integration tests executed in a vs code instance (see runIntegration.ts). All dialogs are replaced by stubs that return
@@ -14,6 +15,7 @@ type extensionModule = {
     currentTopLevelDisplay: vscode.StatusBarItem;
     currentXsimTestbenchDisplay: vscode.StatusBarItem;
     currentXsimTestScriptDisplay: vscode.StatusBarItem;
+    vivadoMessagesView: { categories: messageUtils.messageGroup[] };
 };
 
 const quickPickAnswers: (string | undefined)[] = [];
@@ -110,6 +112,31 @@ export async function run(): Promise<void> {
     const extension: vscode.Extension<unknown> = vscode.extensions.getExtension('local.vhdl-vxs')!;
     let extensionExports: extensionModule | undefined = undefined;
 
+    // Vivado closes a message database with a record of severity 1 when the session ends
+    const isDatabaseComplete = (file: string): boolean => fs.existsSync(file) && messageUtils.decodeMessageDatabase(fs.readFileSync(file)).some(message => message.severity === 1);
+
+    // The groups of the messages view after reading the messages again, the view must be visible to be updated
+    const readMessageGroups = async (): Promise<Map<string, messageUtils.messageGroup>> => {
+        await vscode.commands.executeCommand('vhdl-vxs.refreshMessages');
+
+        const groups: Map<string, messageUtils.messageGroup> = new Map<string, messageUtils.messageGroup>();
+        const addGroups = (children: messageUtils.messageGroup[]): void => {
+            for (const group of children) {
+                groups.set(group.key, group);
+                addGroups(group.groups);
+            }
+        };
+
+        addGroups(extensionExports!.vivadoMessagesView.categories);
+        return groups;
+    };
+
+    const assertMessageGroups = (groups: Map<string, messageUtils.messageGroup>, keys: string[]): void => {
+        for (const key of keys) {
+            assert.ok(groups.has(key), 'Message group "' + key + '" missing, groups: ' + [...groups.keys()].join(', '));
+        }
+    };
+
     const steps: [string, () => Promise<void>][] = [
         ['activates and registers all commands', async (): Promise<void> => {
             stubUserInterface();
@@ -128,6 +155,15 @@ export async function run(): Promise<void> {
 
             assert.equal(extensionExports!.currentVivadoProjectDisplay.text, 'Vivado: vtest');
             assert.equal(extensionExports!.currentTopLevelDisplay.text, 'Top Level: top');
+        }],
+
+        ['shows the messages view', async (): Promise<void> => {
+            await vscode.commands.executeCommand('vivadoMessages.focus');
+
+            // The workspace can contain the outputs of the last test run, all shown messages must be read from existing files
+            for (const group of (await readMessageGroups()).values()) {
+                for (const file of group.files) { assert.ok(fs.existsSync(file), 'Messages of missing file ' + file); }
+            }
         }],
 
         ['adds files from the explorer context menu (multi selection)', async (): Promise<void> => {
@@ -226,6 +262,20 @@ export async function run(): Promise<void> {
             fs.rmSync(entityPath);
         }],
 
+        ['analyses the project and shows the messages of the elaboration', async (): Promise<void> => {
+            const messageDb: string = messageUtils.getSessionFiles(projectFile, 'analysis').messageDb;
+
+            await vscode.commands.executeCommand('vhdl-vxs.analyseElaborateCurrentProject');
+            await waitFor(() => isDatabaseComplete(messageDb), 180000, 'analysis finished');
+
+            const groups: Map<string, messageUtils.messageGroup> = await readMessageGroups();
+            assertMessageGroups(groups, ['Elaborated Design/General Messages']);
+
+            const messages: messageUtils.vivadoMessage[] = groups.get('Elaborated Design/General Messages')!.messages;
+            assert.ok(messages.some(message => message.id === 'Synth 8-638'), 'Message "synthesizing module" missing');
+            assert.deepEqual(messages.filter(message => message.severity === 'error'), []);
+        }],
+
         ['selects the XSim testbench and test script', async (): Promise<void> => {
             quickPickAnswers.push('tb_top');
             await vscode.commands.executeCommand('vhdl-vxs.selectXsimTestbench');
@@ -254,6 +304,8 @@ export async function run(): Promise<void> {
 
             // Wait until the runner script has finished, else the simulation folder is still in use
             await new Promise(resolve => setTimeout(resolve, 5000));
+
+            assertMessageGroups(await readMessageGroups(), ['Simulation/Compile', 'Simulation/Elaborate', 'Simulation/Simulate']);
         }],
 
         ['cleans the project output folder', async (): Promise<void> => {
@@ -266,6 +318,9 @@ export async function run(): Promise<void> {
             assert.ok(!fs.existsSync(source('prj', 'vivado_1234.backup.log')));
             assert.ok(fs.existsSync(projectFile));
             assert.deepEqual(errorsSince(errorIndex), []);
+
+            // The messages of the elaboration (in the cache folder) and of the simulation were deleted
+            assert.equal((await readMessageGroups()).size, 0);
         }],
 
         ['compiles the project in the terminal', async (): Promise<void> => {
@@ -279,6 +334,9 @@ export async function run(): Promise<void> {
             await vscode.commands.executeCommand('vhdl-vxs.compileCurrentProject');
             await waitFor(() => fs.existsSync(source('prj', 'vtest.runs', 'impl_1', 'top.bit')) || fs.existsSync(source('prj', 'vtest.runs', 'impl_1', '.vivado.error.rst')) || fs.existsSync(source('prj', 'vtest.runs', 'synth_1', '.vivado.error.rst')), 600000, 'compilation finished');
             assert.ok(fs.existsSync(source('prj', 'vtest.runs', 'impl_1', 'top.bit')), 'Compilation failed');
+
+            await waitFor(() => isDatabaseComplete(messageUtils.getSessionFiles(projectFile, 'compile').messageDb), 60000, 'compile session finished');
+            assertMessageGroups(await readMessageGroups(), ['Vivado Commands/General Messages', 'Synthesis/synth_1', 'Implementation/Design Initialization', 'Implementation/Route Design', 'Implementation/Write Bitstream']);
         }],
 
         ['collects debug information', async (): Promise<void> => {
