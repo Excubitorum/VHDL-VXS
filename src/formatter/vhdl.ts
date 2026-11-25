@@ -100,7 +100,9 @@ export function getFormatter(context: vscode.ExtensionContext): vscode.Disposabl
 
             const formattedFile: string | null = await new Promise<string | null>((resolve) => {
                 try {
-                    fs.writeFileSync(tempFile, document.getText());
+                    // VHDL_lang reads files as ISO-8859-1 (like the VHDL standard) and prints UTF-8, so the temporary file
+                    // has to be Latin-1, otherwise umlauts are encoded twice ("ü" becomes "Ã¼")
+                    fs.writeFileSync(tempFile, document.getText(), 'latin1');
                 }
                 catch (err) {
                     logError('Unable to create a temporary file for formatting! ' + String(err));

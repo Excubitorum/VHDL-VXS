@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+
+* Formatter: umlauts and other ISO-8859-1 characters (e.g. in comments) are no longer encoded twice (`ü` became `Ã¼`). The temporary file for VHDL_lang is written as Latin-1, because VHDL_lang reads files as ISO-8859-1.
+
 ## 1.2.0
 
 * New view "Messages" in the Vivado Project Explorer (below "Project Properties"), built like the messages window of the Vivado GUI: the messages of the Vivado commands, the elaborated design (analysis), the synthesis (including out-of-context runs of IPs), every step of the implementation and the XSim simulation. Filters for the severities with the number of messages and "Show All", search, collapse/expand all, grouping of messages with the same ID ("2 more like this"), links to the files and lines of the messages, "Open Log" of a run or step and "Discard" for the messages of the Vivado commands. The view is updated while Vivado runs, the number of errors is shown on the icon of the Vivado Project Explorer.
