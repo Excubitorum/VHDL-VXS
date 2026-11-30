@@ -109,7 +109,7 @@ export async function run(): Promise<void> {
     const readProject = (): xpr.vivadoProject => xpr.readProject(projectFile);
     const designFiles = (): string[] => xpr.getDesignFileSet(readProject())!.files.map(file => path.relative(workspaceRoot, file.path).replaceAll('\\', '/'));
 
-    const extension: vscode.Extension<unknown> = vscode.extensions.getExtension('local.vhdl-vxs')!;
+    const extension: vscode.Extension<unknown> = vscode.extensions.getExtension('excubitor.vhdl-vxs')!;
     let extensionExports: extensionModule | undefined = undefined;
 
     // Vivado closes a message database with a record of severity 1 when the session ends

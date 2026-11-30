@@ -2,8 +2,7 @@ name: Release
 
 # Builds the extension (.vsix) and publishes it as a release, when a version tag (e.g. 1.1.4) is pushed or when a commit with
 # a new version in package.json is pushed to master (the tag is created by the release). The tag must be the version of
-# package.json, the release notes are the section of the version in CHANGELOG.md. The installed extensions update themselves
-# from the latest release (setting vhdl-vxs.autoUpdate).
+# package.json, the release notes are the section of the version in CHANGELOG.md.
 
 on:
   push:

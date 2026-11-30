@@ -57,14 +57,8 @@ Search for "VHDL-VXS" in the extensions view of VS Code, or run `code --install-
 1. Build the package (see below) or use an existing `vhdl-vxs-<version>.vsix`.
 2. Run `code --install-extension vhdl-vxs-<version>.vsix` or use "Extensions: Install from VSIX..." in the command palette.
 
-The `.vsix` of every version is attached to the [releases](https://git.wend.pro/excubitor-pub/VHDL_VXS/releases) of the repository.
-
 ### Updates
-Installations from the marketplace are updated by VS Code. An extension installed from a `.vsix` updates itself from the releases: when VS Code starts it checks for a newer release, downloads its `.vsix`, installs it and offers to reload the window. The setting `vhdl-vxs.autoUpdate` can be set to `notify` (ask before installing) or `off`, "VHDL-VXS: Check for updates" checks immediately.
-
-Up to version 1.2.1 the extension had the ID `local.vhdl-vxs`. Version 1.3.0 and newer (`excubitor.vhdl-vxs`) uninstall it when they are started for the first time, then the window has to be reloaded and the Vivado project and the testbench have to be selected again.
-
-A release is published by the Forgejo workflow `.forgejo/workflows/release.yml` when a commit with a new `version` in `package.json` is pushed to `master` (or when the version is pushed as a tag). The release notes are the section of the version in `CHANGELOG.md`. The GitHub mirror of the repository publishes the same version to the marketplaces (`.github/workflows/publish.yml`).
+Installations from the marketplace are updated by VS Code like any other extension. To get updates automatically, install the extension from the marketplace.
 
 ### Build the extension from source
 1. Prerequisites: Node.js and npm.
@@ -72,6 +66,8 @@ A release is published by the Forgejo workflow `.forgejo/workflows/release.yml` 
 3. Press F5 to compile and run the extension in debug mode.
 4. Run `npm run package` to create the `.vsix` package.
 5. Run `npm test` to execute the unit tests.
+
+A commit with a new `version` in `package.json` pushed to `master` publishes that version: `.github/workflows/publish.yml` publishes it to the Visual Studio Marketplace and to Open VSX, `.forgejo/workflows/release.yml` creates a release with the `.vsix` (the release notes are the section of the version in `CHANGELOG.md`).
 
 ## Initial setup
 

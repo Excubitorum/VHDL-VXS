@@ -1,7 +1,5 @@
-INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 13-oct-2027.
 INFO: [Project 1-313] Project file moved from 'C:/projects/demo/prj' since last save.
 INFO: [filemgmt 56-3] Default IP Output Path : Could not find the directory 'C:/work/demo/prj/msg.gen/sources_1'.
-INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 13-oct-2027.
 Command: synth_design -top top -part xc7s50csga324-1
 INFO: [Common 17-349] Got license for feature 'Vivado_Synthesis' and/or device 'xc7s50'
 INFO: [Device 21-403] Loading part xc7s50csga324-1
@@ -27,7 +25,6 @@ INFO: [runtcl-6] Synthesis results are not added to the cache due to CRITICAL_WA
 INFO: [Common 17-1381] The checkpoint 'C:/work/demo/prj/msg.runs/synth_1/top.dcp' has been generated.
 INFO: [Vivado 12-24828] Executing command : report_utilization -file top_utilization_synth.rpt -pb top_utilization_synth.pb
 INFO: [Common 17-206] Exiting Vivado at Sat Oct 17 14:31:26 2026...
-INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 13-oct-2027.
 Command: link_design -top top -part xc7s50csga324-1
 INFO: [Device 21-403] Loading part xc7s50csga324-1
 INFO: [Project 1-479] Netlist was created with Vivado 2026.1

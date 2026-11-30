@@ -181,10 +181,6 @@
                 "title": "VHDL-VXS: Collect debug information for bug reports"
             },
             {
-                "command": "vhdl-vxs.checkForUpdate",
-                "title": "VHDL-VXS: Check for updates"
-            },
-            {
                 "command": "vhdl-vxs.refreshMessages",
                 "title": "VHDL-VXS: Refresh messages",
                 "icon": "$(refresh)"
@@ -324,21 +320,6 @@
                     "default": 4,
                     "minimum": 1,
                     "description": "Number of parallel jobs used by vivado runs during compilation"
-                },
-                "vhdl-vxs.autoUpdate": {
-                    "type": "string",
-                    "default": "install",
-                    "enum": [
-                        "install",
-                        "notify",
-                        "off"
-                    ],
-                    "enumDescriptions": [
-                        "Install new releases automatically when VS Code starts and offer to reload the window",
-                        "Show a notification with a button to install a new release",
-                        "Don't check for new releases (\"VHDL-VXS: Check for updates\" still works)"
-                    ],
-                    "markdownDescription": "Updates of the extension from the [releases](https://git.wend.pro/excubitor-pub/VHDL_VXS/releases) of the repository. Only used if the extension was installed from a `.vsix` file: installations from the Marketplace or Open VSX are updated by VS Code."
                 },
                 "vhdl-vxs.stutterModeFeatureFlag": {
                     "type": "boolean",

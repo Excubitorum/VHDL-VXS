@@ -54,8 +54,8 @@ function createMessage(severity: number, library: string, number: string, index:
 test('decodes the messages of a message database', () => {
     const messages: messageUtils.databaseMessage[] = messageUtils.decodeMessageDatabase(fs.readFileSync(path.join(RUNS, 'synth_1', 'vivado.pb')));
 
-    assert.equal(messages.length, 184);
-    assert.deepEqual(messages[0], createMessage(5, 'common', '17-3922', '28168', 'A valid Vivado Design Suite %s license has been detected. Your current license is active and will expire on %s.', [['BASIC', 0], ['13-oct-2027', 0]]));
+    assert.equal(messages.length, 183);
+    assert.deepEqual(messages[0], createMessage(12, 'common', '17-268', '268', '%sTime (s): cpu = %s ; elapsed = %s . Memory (MB): peak = %s ; gain = %s\n', [['create_project: ', 0], ['00:00:08', 0], ['00:00:06', 0], ['582.902', 0], ['271.977', 0]]));
     assert.deepEqual(messages.find(message => message.number === '8-3848'), createMessage(6, 'oasys', '8-3848', '3422', 'Net %s in module/entity %s does not have driver.', [['undriven', 0], ['top', 0], ['C:/work/demo/user/src/top.vhd', 1], ['13', 2]]));
 
     // Vivado closes the database with a record of severity 1
@@ -217,8 +217,8 @@ test('builds the message tree', () => {
 
     assert.deepEqual(categories.map(category => category.label), ['Vivado Commands', 'Elaborated Design', 'Synthesis', 'Implementation', 'Simulation']);
     assert.deepEqual(categories[2].groups.map(group => group.key), ['Synthesis/synth_1', 'Synthesis/Out-of-Context Module Runs']);
-    assert.deepEqual(countMessages(categories[1]), { info: 10, status: 8, error: 3 });
-    assert.deepEqual(countMessages(categories[2]), { info: 24, status: 13, warning: 2, criticalWarning: 1 });
+    assert.deepEqual(countMessages(categories[1]), { info: 9, status: 8, error: 3 });
+    assert.deepEqual(countMessages(categories[2]), { info: 22, status: 13, warning: 2, criticalWarning: 1 });
     assert.deepEqual(countMessages(categories[4]), { info: 7, status: 13, error: 3 });
 
     const synthesisRun: messageUtils.messageGroup = findGroup(categories, 'Synthesis/synth_1')!;
@@ -232,7 +232,7 @@ test('builds the message tree', () => {
     assert.deepEqual(warning.parts.map(part => typeof part === 'string' ? part : [part.text, part.line]), ['Net undriven in module/entity top does not have driver. [', ['top.vhd:13', 13], ']']);
 
     // The out-of-context run has no log, the names of the libraries are used
-    assert.deepEqual(findGroup(categories, 'Synthesis/Out-of-Context Module Runs/clk_wiz_0_synth_1')?.messages.map(message => message.id), ['Common 17-3922', 'Common 17-206']);
+    assert.deepEqual(findGroup(categories, 'Synthesis/Out-of-Context Module Runs/clk_wiz_0_synth_1')?.messages.map(message => message.id), ['Common 17-206']);
 });
 
 test('reads changed message files again', () => {

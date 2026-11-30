@@ -7,7 +7,6 @@ import * as stutterModeUtils from './lib/StutterModeUtils';
 import * as pathUtils from './lib/PathUtils';
 import * as xpr from './lib/XprUtils';
 import * as messagesView from './lib/MessagesView';
-import * as updateUtils from './lib/UpdateUtils';
 
 // Import command creators
 import * as manualActivateExtension from './commands/manualActivateExtension';
@@ -39,7 +38,6 @@ import * as genDebugDevInfo from './commands/genDebugDevInfo';
 import * as refreshMessages from './commands/refreshMessages';
 import * as copyMessage from './commands/copyMessage';
 import * as openMessageLog from './commands/openMessageLog';
-import * as checkForUpdate from './commands/checkForUpdate';
 
 // Import code formatters
 import * as vhdl from './formatter/vhdl';
@@ -100,9 +98,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     // Create a new output channel for this extension
     outputChannel = vscode.window.createOutputChannel("VHDL-VXS");
 
-    // The old installation (publisher "local") registers the same commands, it is uninstalled first
-    if (updateUtils.removeLegacyExtension(context)) { return; }
-
     // Push all commands to extension subscriptions
     context.subscriptions.push(manualActivateExtension.getCommand());
     context.subscriptions.push(generateTestBenchSelection.getCommand(context));
@@ -133,7 +128,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     context.subscriptions.push(refreshMessages.getCommand());
     context.subscriptions.push(copyMessage.getCommand());
     context.subscriptions.push(openMessageLog.getCommand());
-    context.subscriptions.push(checkForUpdate.getCommand(context));
 
     // Create status bar item to display the active vivado project
     currentVivadoProjectDisplay = statusBarCreator.createActiveVivadoProject(context);
@@ -231,9 +225,6 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (vscode.workspace.getConfiguration('vhdl-vxs').get('stutterModeFeatureFlag')) {
         context.subscriptions.push(stutterModeUtils.setupStutterMode());
     }
-
-    // Install new releases of the extension (setting vhdl-vxs.autoUpdate)
-    updateUtils.setupAutoUpdate(context);
 }
 
 export function deactivate(): void {

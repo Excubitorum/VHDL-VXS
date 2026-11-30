@@ -1,4 +1,3 @@
-INFO: [Common 17-3922] A valid Vivado Design Suite BASIC license has been detected. Your current license is active and will expire on 13-oct-2027.
 INFO: [filemgmt 56-3] Default IP Output Path : Could not find the directory 'C:/work/demo/prj/msg.gen/sources_1'.
 Command: synth_design -rtl -rtl_skip_mlo -name rtl_1
 INFO: [Device 21-403] Loading part xc7s50csga324-1

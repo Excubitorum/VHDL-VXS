@@ -2,7 +2,7 @@ name: Publish
 
 # Publishes the extension to the Visual Studio Marketplace and to Open VSX. Runs on the GitHub mirror of the repository
 # (Forgejo ignores .github/workflows, because .forgejo/workflows exists): the Marketplace accepts Trusted Publishing (OIDC)
-# only from GitHub Actions and Azure Pipelines. The releases with the .vsix are still published by .forgejo/workflows/release.yml.
+# only from GitHub Actions and Azure Pipelines. The releases with the .vsix are published by .forgejo/workflows/release.yml.
 #
 # A push to master that changes package.json publishes its version, versions that are already published are skipped.
 #
