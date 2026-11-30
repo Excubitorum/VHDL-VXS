@@ -4,8 +4,8 @@ name: Publish
 # (Forgejo ignores .github/workflows, because .forgejo/workflows exists): the Marketplace accepts Trusted Publishing (OIDC)
 # only from GitHub Actions and Azure Pipelines. The releases with the .vsix are published by .forgejo/workflows/release.yml.
 #
-# A push to master that changes package.json publishes its version, versions that are already published are skipped. New
-# patch versions with dependency updates are committed by the maintenance releases of release.yml.
+# A push to master that changes package.json publishes its version, versions that are already published are skipped. The
+# new version of every push to master is committed by .forgejo/workflows/release.yml (or set by hand in package.json).
 #
 # Setup:
 # - Marketplace: publisher management (https://marketplace.visualstudio.com/manage) → publisher → "Trusted Publishing" →

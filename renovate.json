@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Updates once a week, merged automatically after the CI passed (.forgejo/workflows/ci.yml), major updates as pull requests. The nightly maintenance run of .forgejo/workflows/release.yml releases them as a patch version.",
+  "description": "Updates once a week, merged automatically after the CI passed (.forgejo/workflows/ci.yml), major updates as pull requests. Every merge is released by .forgejo/workflows/release.yml as a new patch version if it changes the bundled extension.",
   "schedule": ["before 6am on monday"],
   "platformAutomerge": false,
   "lockFileMaintenance": {
@@ -49,9 +49,9 @@
       "enabled": false
     },
     {
-      "description": "The extension runs with the Node.js of VS Code: engines.vscode ^1.97.0 (Electron 32) has Node.js 20",
+      "description": "The extension runs with the Node.js of VS Code: engines.vscode ^1.125.0 (Electron 42) has Node.js 24",
       "matchPackageNames": ["@types/node"],
-      "allowedVersions": "<21"
+      "allowedVersions": "<25"
     }
   ]
 }

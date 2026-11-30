@@ -1,23 +1,26 @@
 name: Release
 
-# Builds the extension (.vsix) and publishes it as a release, when a version tag (e.g. 1.1.4) is pushed or when a commit with
-# a new version in package.json is pushed to master (the tag is created by the release). The tag must be the version of
-# package.json, the release notes are the section of the version in CHANGELOG.md.
+# Publishes a new version with every push to master: here as a release with the .vsix, through the GitHub mirror in the Visual
+# Studio Marketplace and on Open VSX (.github/workflows/publish.yml runs when package.json changes on master).
 #
-# Maintenance releases: every night (and when started by hand) scripts/maintenance.mjs checks the dependency updates merged
-# by Renovate since the last release. If they change the bundled extension, the patch version and a changelog section are
-# committed to master and released. The GitHub mirror then publishes the version to the marketplaces (publish.yml).
+# - A push with a new version in package.json (no tag yet) publishes that version as it is, the release notes are the section
+#   of the version in CHANGELOG.md (written by hand, e.g. for a major version).
+# - Otherwise scripts/next-version.mjs increments the version (minor for a commit "feat: ...", else patch) and adds a changelog
+#   section with the commit subjects and the updated dependencies. If all commits are from Renovate, there is a new version
+#   only if they change the bundled extension. The new version is committed to master ("[release]") and published.
+#
+# No schedule: only Renovate runs regularly. The runs are queued (concurrency) and each run works on the newest commit of
+# master, so a version committed by a run is not incremented again.
 
 on:
   push:
     branches:
       - master
-    tags:
-      - "*.*.*"
-  schedule:
-    # 4:30 UTC, after the Renovate runs of the night
-    - cron: "30 4 * * *"
   workflow_dispatch: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
@@ -28,44 +31,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # History and tags for the changes since the last release
+          # The newest commit of master (a run before may have committed a version), the history and the tags
+          ref: master
           fetch-depth: 0
 
-      - name: Install dependencies
-        run: npm ci
-
       - name: Check version
-        env:
-          API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}
         run: |
           VERSION="$(node -p "require('./package.json').version")"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-          PUBLISH=true
-          MAINTENANCE=false
-          if [ "${{ forgejo.ref_type }}" = "tag" ]; then
-            if [ "${{ forgejo.ref_name }}" != "$VERSION" ]; then
-              echo "::error::Tag ${{ forgejo.ref_name }} doesn't match the version $VERSION of package.json"
-              exit 1
-            fi
-          elif curl -sf "${API}/releases/tags/${VERSION}" > /dev/null; then
-            # Already released: a push publishes nothing, scheduled and manual runs look for dependency updates
-            PUBLISH=false
-            if [ "${{ forgejo.event_name }}" = "push" ]; then
-              echo "Version ${VERSION} is already released, nothing to publish"
-            else
-              MAINTENANCE=true
-            fi
-          elif [ "${{ forgejo.event_name }}" = "push" ] && git log -1 --format=%B | grep -qF "[maintenance]"; then
-            # Version committed by a maintenance run, which publishes the release itself
-            PUBLISH=false
+          MODE=next
+          if [ "${{ forgejo.event_name }}" = "push" ] && git log -1 --format=%B "${{ forgejo.sha }}" | grep -qF "[release]"; then
+            # Pushed by a run of this workflow, which publishes the version itself
+            MODE=none
+            echo "Version committed by a release run, nothing to do"
+          elif ! git rev-parse -q --verify "refs/tags/${VERSION}" > /dev/null; then
+            # New version in package.json (or a run that failed before the release)
+            MODE=publish
+            echo "PUBLISH=true" >> "$GITHUB_ENV"
+            echo "Publishing the version ${VERSION} of package.json"
+          elif [ -z "$(git rev-list "${VERSION}..HEAD")" ]; then
+            MODE=none
+            echo "Nothing pushed since ${VERSION}"
           fi
-          echo "PUBLISH=$PUBLISH" >> "$GITHUB_ENV"
-          echo "MAINTENANCE=$MAINTENANCE" >> "$GITHUB_ENV"
+          echo "MODE=$MODE" >> "$GITHUB_ENV"
 
-      - name: Maintenance version
-        if: env.MAINTENANCE == 'true'
-        run: node scripts/maintenance.mjs
+      - name: Install dependencies
+        if: env.MODE != 'none'
+        run: npm ci
+
+      - name: Next version
+        if: env.MODE == 'next'
+        run: node scripts/next-version.mjs
 
       - name: Test
         if: env.PUBLISH == 'true'
@@ -79,9 +76,18 @@ jobs:
         if: env.BUMPED == 'true'
         run: |
           git config user.name "Forgejo Actions"
-          git config user.email "actions@noreply.git.wend.pro"
-          git commit -am "Version ${VERSION}: aktualisierte Abhängigkeiten [maintenance]"
-          git push origin HEAD:master
+          git config user.email "actions@noreply.invalid"
+          git commit -am "Version ${VERSION} [release]"
+          if ! git push origin HEAD:master; then
+            git fetch origin master
+            if [ "$(git rev-parse origin/master)" != "$(git rev-parse HEAD~1)" ]; then
+              # Pushed while this run was working: the queued run of that push publishes everything
+              echo "::notice::master changed during the run, the run of the newer push publishes the version"
+              echo "PUBLISH=false" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            exit 1
+          fi
 
       - name: Publish release
         if: env.PUBLISH == 'true'
@@ -93,12 +99,13 @@ jobs:
 
           # Release notes: the lines between "## <version>" and the next "## " in CHANGELOG.md
           awk -v version="## ${VERSION}" '$0 == version { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "::warning::CHANGELOG.md has no section ## ${VERSION}"; fi
 
           # An existing release of the tag (e.g. a run started again) is replaced
           ID="$(curl -sf -H "Authorization: token ${TOKEN}" "${API}/releases/tags/${VERSION}" | node -p "JSON.parse(require('fs').readFileSync(0)).id" || true)"
           if [ -n "$ID" ]; then curl -sf -X DELETE -H "Authorization: token ${TOKEN}" "${API}/releases/${ID}"; fi
 
-          # The commit of the checkout or the version committed by the maintenance run
+          # The checked out commit or the version committed by this run
           BODY="$(node -e "console.log(JSON.stringify({ tag_name: process.argv[1], target_commitish: process.argv[2], name: process.argv[1], body: require('fs').readFileSync('notes.md', 'utf8').trim() }))" "$VERSION" "$(git rev-parse HEAD)")"
           ID="$(curl -sf -X POST -H "Authorization: token ${TOKEN}" -H "Content-Type: application/json" -d "$BODY" "${API}/releases" | node -p "JSON.parse(require('fs').readFileSync(0)).id")"
 

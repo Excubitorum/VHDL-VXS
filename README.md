@@ -67,9 +67,12 @@ Installations from the marketplace are updated by VS Code like any other extensi
 4. Run `npm run package` to create the `.vsix` package.
 5. Run `npm test` to execute the unit tests.
 
-A commit with a new `version` in `package.json` pushed to `master` publishes that version: `.github/workflows/publish.yml` publishes it to the Visual Studio Marketplace and to Open VSX, `.forgejo/workflows/release.yml` creates a release with the `.vsix` (the release notes are the section of the version in `CHANGELOG.md`).
+Every push to `master` publishes a new version: `.forgejo/workflows/release.yml` creates a release with the `.vsix` (the release notes are the section of the version in `CHANGELOG.md`), `.github/workflows/publish.yml` publishes it to the Visual Studio Marketplace and to Open VSX.
 
-Dependencies are kept up to date by Renovate (`renovate.json`): once a week, updates without a new major version are merged automatically after the checks of `.forgejo/workflows/ci.yml` passed. Every night `release.yml` runs `scripts/maintenance.mjs`: if the merged updates change the bundled extension, it commits a new patch version with a changelog section and publishes it. Changes in `src/` or `res/` are never released automatically, they need a new version and a changelog entry by hand.
+* If the push sets a new `version` in `package.json`, that version is published with its section in `CHANGELOG.md` written by hand.
+* Otherwise `scripts/next-version.mjs` increments the version: the minor version if a commit subject starts with `feat:`, else the patch version. It adds a section to `CHANGELOG.md` with the commit subjects and the updated dependencies, and `release.yml` commits it to `master` (pull before your next push). `node scripts/next-version.mjs --dry-run` shows the version your next push would publish.
+
+Dependencies are kept up to date by Renovate (`renovate.json`): once a week, updates without a new major version are merged automatically after the checks of `.forgejo/workflows/ci.yml` passed. A merge of Renovate is published as a new patch version only if it changes the bundled extension (not e.g. for updates of linters, types or the CI).
 
 ## Initial setup
 
