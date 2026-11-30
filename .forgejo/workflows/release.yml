@@ -3,6 +3,10 @@ name: Release
 # Builds the extension (.vsix) and publishes it as a release, when a version tag (e.g. 1.1.4) is pushed or when a commit with
 # a new version in package.json is pushed to master (the tag is created by the release). The tag must be the version of
 # package.json, the release notes are the section of the version in CHANGELOG.md.
+#
+# Maintenance releases: every night (and when started by hand) scripts/maintenance.mjs checks the dependency updates merged
+# by Renovate since the last release. If they change the bundled extension, the patch version and a changelog section are
+# committed to master and released. The GitHub mirror then publishes the version to the marketplaces (publish.yml).
 
 on:
   push:
@@ -10,16 +14,22 @@ on:
       - master
     tags:
       - "*.*.*"
+  schedule:
+    # 4:30 UTC, after the Renovate runs of the night
+    - cron: "30 4 * * *"
   workflow_dispatch: {}
 
 jobs:
   release:
     runs-on: docker
     container:
-      image: node:22-bookworm
+      image: node:24-bookworm
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          # History and tags for the changes since the last release
+          fetch-depth: 0
 
       - name: Install dependencies
         run: npm ci
@@ -29,30 +39,52 @@ jobs:
           API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}
         run: |
           VERSION="$(node -p "require('./package.json').version")"
-          if [ "${{ forgejo.ref_type }}" = "tag" ] && [ "${{ forgejo.ref_name }}" != "$VERSION" ]; then
-            echo "::error::Tag ${{ forgejo.ref_name }} doesn't match the version $VERSION of package.json"
-            exit 1
-          fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-          # A push to the branch only publishes versions without a release
-          SKIP=false
-          if [ "${{ forgejo.ref_type }}" = "branch" ] && curl -sf "${API}/releases/tags/${VERSION}" > /dev/null; then
-            echo "Version ${VERSION} is already released, nothing to publish"
-            SKIP=true
+          PUBLISH=true
+          MAINTENANCE=false
+          if [ "${{ forgejo.ref_type }}" = "tag" ]; then
+            if [ "${{ forgejo.ref_name }}" != "$VERSION" ]; then
+              echo "::error::Tag ${{ forgejo.ref_name }} doesn't match the version $VERSION of package.json"
+              exit 1
+            fi
+          elif curl -sf "${API}/releases/tags/${VERSION}" > /dev/null; then
+            # Already released: a push publishes nothing, scheduled and manual runs look for dependency updates
+            PUBLISH=false
+            if [ "${{ forgejo.event_name }}" = "push" ]; then
+              echo "Version ${VERSION} is already released, nothing to publish"
+            else
+              MAINTENANCE=true
+            fi
+          elif [ "${{ forgejo.event_name }}" = "push" ] && git log -1 --format=%B | grep -qF "[maintenance]"; then
+            # Version committed by a maintenance run, which publishes the release itself
+            PUBLISH=false
           fi
-          echo "SKIP=$SKIP" >> "$GITHUB_ENV"
+          echo "PUBLISH=$PUBLISH" >> "$GITHUB_ENV"
+          echo "MAINTENANCE=$MAINTENANCE" >> "$GITHUB_ENV"
+
+      - name: Maintenance version
+        if: env.MAINTENANCE == 'true'
+        run: node scripts/maintenance.mjs
 
       - name: Test
-        if: env.SKIP != 'true'
+        if: env.PUBLISH == 'true'
         run: npm test
 
       - name: Package
-        if: env.SKIP != 'true'
+        if: env.PUBLISH == 'true'
         run: npm run package
 
+      - name: Commit version
+        if: env.BUMPED == 'true'
+        run: |
+          git config user.name "Forgejo Actions"
+          git config user.email "actions@noreply.git.wend.pro"
+          git commit -am "Version ${VERSION}: aktualisierte Abhängigkeiten [maintenance]"
+          git push origin HEAD:master
+
       - name: Publish release
-        if: env.SKIP != 'true'
+        if: env.PUBLISH == 'true'
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           API: ${{ forgejo.server_url }}/api/v1/repos/${{ forgejo.repository }}
@@ -66,7 +98,8 @@ jobs:
           ID="$(curl -sf -H "Authorization: token ${TOKEN}" "${API}/releases/tags/${VERSION}" | node -p "JSON.parse(require('fs').readFileSync(0)).id" || true)"
           if [ -n "$ID" ]; then curl -sf -X DELETE -H "Authorization: token ${TOKEN}" "${API}/releases/${ID}"; fi
 
-          BODY="$(node -e "console.log(JSON.stringify({ tag_name: process.argv[1], target_commitish: process.argv[2], name: process.argv[1], body: require('fs').readFileSync('notes.md', 'utf8').trim() }))" "$VERSION" "${{ forgejo.sha }}")"
+          # The commit of the checkout or the version committed by the maintenance run
+          BODY="$(node -e "console.log(JSON.stringify({ tag_name: process.argv[1], target_commitish: process.argv[2], name: process.argv[1], body: require('fs').readFileSync('notes.md', 'utf8').trim() }))" "$VERSION" "$(git rev-parse HEAD)")"
           ID="$(curl -sf -X POST -H "Authorization: token ${TOKEN}" -H "Content-Type: application/json" -d "$BODY" "${API}/releases" | node -p "JSON.parse(require('fs').readFileSync(0)).id")"
 
           curl -sf -X POST -H "Authorization: token ${TOKEN}" -F "attachment=@${VSIX}" "${API}/releases/${ID}/assets?name=${VSIX}" > /dev/null

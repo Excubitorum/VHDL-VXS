@@ -1,0 +1,57 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Updates once a week, merged automatically after the CI passed (.forgejo/workflows/ci.yml), major updates as pull requests. The nightly maintenance run of .forgejo/workflows/release.yml releases them as a patch version.",
+  "schedule": ["before 6am on monday"],
+  "platformAutomerge": false,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on monday"]
+  },
+  "packageRules": [
+    {
+      "description": "Automerge without major updates, only after the CI passed. The global configuration merges patch updates without tests, and the automerge of Forgejo (platformAutomerge) doesn't wait for the CI without required status checks.",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest", "lockFileMaintenance"],
+      "automerge": true,
+      "ignoreTests": false
+    },
+    {
+      "description": "npm updates without major in one pull request, only versions published at least 3 days ago (compromised packages are usually removed by then)",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm dependencies (non-major)",
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Actions of the Forgejo workflows (Forgejo runner) separately from the actions of the GitHub workflow",
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".forgejo/**"],
+      "groupName": "Forgejo actions"
+    },
+    {
+      "description": "Actions of the GitHub workflow (publishing to the marketplaces)",
+      "matchManagers": ["github-actions"],
+      "matchFileNames": [".github/**"],
+      "groupName": "GitHub actions"
+    },
+    {
+      "description": "Node.js of the CI (.nvmrc and the container images of the Forgejo workflows) in one pull request",
+      "matchDepNames": ["node"],
+      "groupName": "Node.js"
+    },
+    {
+      "description": "engines.vscode is the oldest supported VS Code version, it is raised by hand",
+      "matchDepTypes": ["engines"],
+      "enabled": false
+    },
+    {
+      "description": "@types/vscode must not be newer than engines.vscode (vsce refuses to package), it is raised by hand together with engines.vscode",
+      "matchPackageNames": ["@types/vscode"],
+      "enabled": false
+    },
+    {
+      "description": "The extension runs with the Node.js of VS Code: engines.vscode ^1.97.0 (Electron 32) has Node.js 20",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "<21"
+    }
+  ]
+}

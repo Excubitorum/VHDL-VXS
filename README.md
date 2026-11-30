@@ -69,6 +69,8 @@ Installations from the marketplace are updated by VS Code like any other extensi
 
 A commit with a new `version` in `package.json` pushed to `master` publishes that version: `.github/workflows/publish.yml` publishes it to the Visual Studio Marketplace and to Open VSX, `.forgejo/workflows/release.yml` creates a release with the `.vsix` (the release notes are the section of the version in `CHANGELOG.md`).
 
+Dependencies are kept up to date by Renovate (`renovate.json`): once a week, updates without a new major version are merged automatically after the checks of `.forgejo/workflows/ci.yml` passed. Every night `release.yml` runs `scripts/maintenance.mjs`: if the merged updates change the bundled extension, it commits a new patch version with a changelog section and publishes it. Changes in `src/` or `res/` are never released automatically, they need a new version and a changelog entry by hand.
+
 ## Initial setup
 
 Open the settings (Ctrl + ,) and search for "VHDL-VXS":
