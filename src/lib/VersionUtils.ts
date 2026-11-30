@@ -53,3 +53,29 @@ export function getVsixUrl(release: ForgejoRelease): string | null {
     const asset = release.assets.find(asset => asset.name.toLowerCase().endsWith('.vsix'));
     return asset === undefined ? null : asset.browser_download_url;
 }
+
+/**
+ * @brief Gets how an extension was installed from the extensions.json written by VS Code in the extensions folder
+ * (not part of the API: "gallery" for the Marketplace or Open VSX, "vsix" for a .vsix file)
+ *
+ * @param extensionsJson The content of extensions.json
+ * @param folderName The name of the folder of the installed extension (e.g. "excubitor.vhdl-vxs-1.3.0")
+ * @param id The ID of the extension (e.g. "excubitor.vhdl-vxs")
+ *
+ * @returns The source or null if the extension isn't listed or the file can't be read
+ */
+export function getInstallSource(extensionsJson: string, folderName: string, id: string): string | null {
+    type Entry = { identifier?: { id?: string }; relativeLocation?: string; metadata?: { source?: string } };
+
+    let entries: unknown;
+    try { entries = JSON.parse(extensionsJson); }
+    catch { return null; }
+    if (!Array.isArray(entries)) { return null; }
+
+    const list: Entry[] = entries.filter((entry): entry is Entry => typeof entry === 'object' && entry !== null);
+    const entry: Entry | undefined = list.find(entry => entry.relativeLocation === folderName)
+        ?? list.find(entry => entry.identifier?.id?.toLowerCase() === id.toLowerCase());
+
+    const source: unknown = entry?.metadata?.source;
+    return typeof source === 'string' ? source : null;
+}

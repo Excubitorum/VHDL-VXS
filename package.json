@@ -1,10 +1,18 @@
 {
     "name": "vhdl-vxs",
     "displayName": "VHDL Vivado XSim Simulation",
-    "publisher": "local",
+    "publisher": "excubitor",
     "description": "VS Code extension to compile, program and simulate AMD Vivado projects and to generate testbenches for vhdl entities. Vivado port of VHDL-QQS.",
-    "version": "1.2.1",
+    "version": "1.3.0",
     "license": "GPL-3.0-only",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/Excubitorum/VHDL-VXS.git"
+    },
+    "bugs": {
+        "url": "https://github.com/Excubitorum/VHDL-VXS/issues"
+    },
+    "homepage": "https://github.com/Excubitorum/VHDL-VXS#readme",
     "engines": {
         "vscode": "^1.97.0"
     },
@@ -330,7 +338,7 @@
                         "Show a notification with a button to install a new release",
                         "Don't check for new releases (\"VHDL-VXS: Check for updates\" still works)"
                     ],
-                    "markdownDescription": "Updates of the extension from the [releases](https://git.wend.pro/excubitor/VHDL_VXS/releases) of the repository"
+                    "markdownDescription": "Updates of the extension from the [releases](https://git.wend.pro/excubitor-pub/VHDL_VXS/releases) of the repository. Only used if the extension was installed from a `.vsix` file: installations from the Marketplace or Open VSX are updated by VS Code."
                 },
                 "vhdl-vxs.stutterModeFeatureFlag": {
                     "type": "boolean",
@@ -461,7 +469,7 @@
         "test:integration": "npm run compile && node out/test/integration/runIntegration.js",
         "esbuild-base": "npm run clean && esbuild ./src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node",
         "vscode:prepublish": "npm run esbuild-base -- --sourcemap",
-        "package": "vsce package --allow-missing-repository --no-dependencies"
+        "package": "vsce package --no-dependencies"
     },
     "devDependencies": {
         "@types/node": "^20.17.24",
@@ -469,9 +477,10 @@
         "@typescript-eslint/eslint-plugin": "^8.22.0",
         "@typescript-eslint/parser": "^8.22.0",
         "@vscode/test-electron": "^3.1.0",
-        "@vscode/vsce": "^3.2.2",
+        "@vscode/vsce": "^4.1.1",
         "esbuild": "^0.25.1",
         "eslint": "^9.19.0",
+        "ovsx": "^1.4.0",
         "shx": "^0.4.0",
         "typescript": "^5.7.3"
     },

@@ -1,0 +1,60 @@
+name: Publish
+
+# Publishes the extension to the Visual Studio Marketplace and to Open VSX. Runs on the GitHub mirror of the repository
+# (Forgejo ignores .github/workflows, because .forgejo/workflows exists): the Marketplace accepts Trusted Publishing (OIDC)
+# only from GitHub Actions and Azure Pipelines. The releases with the .vsix are still published by .forgejo/workflows/release.yml.
+#
+# A push to master that changes package.json publishes its version, versions that are already published are skipped.
+#
+# Setup:
+# - Marketplace: publisher management (https://marketplace.visualstudio.com/manage) → publisher → "Trusted Publishing" →
+#   policy with the owner and the name of this GitHub repository and the workflow "publish.yml" (no environment).
+# - Open VSX: secret OVSX_PAT with an access token of open-vsx.org (the namespace of the publisher must exist), without
+#   the secret Open VSX is skipped.
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - package.json
+  workflow_dispatch: {}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Package
+        run: |
+          npm run package
+          echo "VSIX=vhdl-vxs-$(node -p "require('./package.json').version").vsix" >> "$GITHUB_ENV"
+
+      - name: Publish to the Visual Studio Marketplace
+        run: npx vsce publish --packagePath "$VSIX" --oidc --skip-duplicate
+
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then
+            echo "::warning::Secret OVSX_PAT is missing, the extension is not published to Open VSX"
+            exit 0
+          fi
+          npx ovsx publish "$VSIX" --skip-duplicate

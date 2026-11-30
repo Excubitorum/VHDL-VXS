@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0
+
+* Published in the Visual Studio Marketplace and on Open VSX. The extension ID changed from `local.vhdl-vxs` to `excubitor.vhdl-vxs`: the new version uninstalls the old one when it is started for the first time and asks to reload the window (the Vivado project and the testbench have to be selected again).
+* Updates: installations from the marketplace are updated by VS Code, only installations from a `.vsix` update themselves from the releases (setting `vhdl-vxs.autoUpdate`). "VHDL-VXS: Check for updates" checks the marketplace for installations from there.
+* The repository moved to `excubitor-pub/VHDL_VXS`.
+* Release workflow: the GitHub mirror of the repository publishes new versions to the Visual Studio Marketplace (Trusted Publishing) and to Open VSX.
+
 ## 1.2.1
 
 * Formatter: umlauts and other ISO-8859-1 characters (e.g. in comments) are no longer encoded twice (`ü` became `Ã¼`). The temporary file for VHDL_lang is written as Latin-1, because VHDL_lang reads files as ISO-8859-1.

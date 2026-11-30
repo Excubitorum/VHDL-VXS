@@ -100,6 +100,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     // Create a new output channel for this extension
     outputChannel = vscode.window.createOutputChannel("VHDL-VXS");
 
+    // The old installation (publisher "local") registers the same commands, it is uninstalled first
+    if (updateUtils.removeLegacyExtension(context)) { return; }
+
     // Push all commands to extension subscriptions
     context.subscriptions.push(manualActivateExtension.getCommand());
     context.subscriptions.push(generateTestBenchSelection.getCommand(context));
