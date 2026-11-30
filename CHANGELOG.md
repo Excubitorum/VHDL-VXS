@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.1
+
+* Clean up.
+* Renovate, CI für Pull Requests und automatische Wartungsversionen.
+* Minimum VS Code version raised to 1.125 (June 2026, Node.js 24).
+* Workflow von daily to commitbased umgebaut.
+* Teil 2.
+* Built with updated tools: `@types/node` 20.19.43 → 24.19.4, `@types/vscode` 1.97.0 → 1.125.0.
+
 ## 1.3.0
 
 * Published in the Visual Studio Marketplace and on Open VSX.
