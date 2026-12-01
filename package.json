@@ -3,7 +3,7 @@
     "displayName": "VHDL Vivado XSim Simulation",
     "publisher": "excubitor",
     "description": "VS Code extension to compile, program and simulate AMD Vivado projects and to generate testbenches for vhdl entities. Vivado port of VHDL-QQS.",
-    "version": "1.3.1",
+    "version": "1.3.2",
     "license": "GPL-3.0-only",
     "repository": {
         "type": "git",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.2
+
+* Built with updated tools: `@typescript-eslint/eslint-plugin` 8.71.2 → 8.74.0, `@typescript-eslint/parser` 8.71.2 → 8.74.0, `esbuild` 0.25.12 → 0.28.2.
+
 ## 1.3.1
 
 * Clean up.
