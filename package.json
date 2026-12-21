@@ -460,7 +460,7 @@
         "@vscode/test-electron": "^3.1.0",
         "@vscode/vsce": "^4.1.1",
         "esbuild": "^0.28.0",
-        "eslint": "^9.19.0",
+        "eslint": "^10.0.0",
         "ovsx": "^1.4.0",
         "shx": "^0.4.0",
         "typescript": "^5.7.3"
